@@ -48,13 +48,14 @@ export class AppComponent {
         <thead><tr><th>Input</th><th>Type</th><th>Default</th><th>Description</th></tr></thead>
         <tbody>
           <tr><td><code>format</code></td><td><code>'12h' | '24h' | 'auto'</code></td><td><code>'auto'</code></td><td>Hour cycle; <code>auto</code> follows the locale of the <code>DateAdapter</code>.</td></tr>
-          <tr><td><code>mode</code></td><td><code>'dial' | 'input'</code></td><td><code>'dial'</code></td><td>Mode the picker opens in: the clock dial, or two text fields.</td></tr>
+          <tr><td><code>mode</code></td><td><code>'dial' | 'input' | 'scroll'</code></td><td><code>'dial'</code></td><td>Mode the picker opens in: the clock dial, two text fields, or two scroll wheels (an M3 Expressive design). The keyboard button switches to <code>input</code> and back.</td></tr>
+          <tr><td><code>variant</code></td><td><code>'baseline' | 'expressive'</code></td><td><code>'baseline'</code></td><td>Look of the picker: Material Design 3, or M3 Expressive (no headline, higher contrast fields, separate AM/PM buttons).</td></tr>
           <tr><td><code>orientation</code></td><td><code>'vertical' | 'horizontal' | 'auto'</code></td><td><code>'auto'</code></td><td>Dial below or beside the time; <code>auto</code> goes horizontal on a short landscape screen.</td></tr>
           <tr><td><code>modal</code></td><td><code>boolean</code></td><td><code>false</code></td><td>Centered dialog over a scrim instead of a popup below the field. A popup that fits neither below nor above the field opens as a dialog anyway.</td></tr>
           <tr><td><code>interval</code></td><td><code>number | string</code></td><td>1 minute</td><td>Minute step, written as for <code>mat-timepicker</code>: <code>15m</code>, <code>1h</code>, <code>30 min</code> or seconds.</td></tr>
           <tr><td><code>autoSwitchToMinutes</code></td><td><code>boolean</code></td><td><code>true</code></td><td>Move on to the minutes once an hour is picked on the dial.</td></tr>
-          <tr><td><code>hideModeToggle</code></td><td><code>boolean</code></td><td><code>false</code></td><td>Hide the button switching between dial and keyboard input.</td></tr>
-          <tr><td><code>headline</code></td><td><code>string</code></td><td>—</td><td>Replaces <em>Select time</em> / <em>Enter time</em>.</td></tr>
+          <tr><td><code>hideModeToggle</code></td><td><code>boolean</code></td><td><code>false</code></td><td>Hide the button switching to the keyboard input and back.</td></tr>
+          <tr><td><code>headline</code></td><td><code>string</code></td><td>—</td><td>Replaces <em>Select time</em> / <em>Enter time</em>; shown in the expressive variant too when set.</td></tr>
           <tr><td><code>aria-label</code>, <code>aria-labelledby</code></td><td><code>string</code></td><td>label of the form field</td><td>Accessible name of the panel.</td></tr>
           <tr><td><code>panelClass</code></td><td><code>string | string[]</code></td><td>—</td><td>Classes added to the panel.</td></tr>
         </tbody>
@@ -111,10 +112,31 @@ export class AppComponent {
   </article>
 
   <article class="doc-section">
+    <h3>API — <code>time-picker-inline</code></h3>
+    <p>
+      A picker in the page, as M3 Expressive allows for the scroll and input pickers: no popup and no OK button,
+      the value changes as the user scrolls or types. A <code>ControlValueAccessor</code>; values are dates, as for the input.
+    </p>
+    <div class="api-table-wrapper">
+      <table class="api-table">
+        <thead><tr><th>Input</th><th>Type</th><th>Default</th><th>Description</th></tr></thead>
+        <tbody>
+          <tr><td><code>value</code></td><td><code>D | null</code></td><td><code>null</code></td><td>The selected time, as a date. Model: <code>[(value)]</code>.</td></tr>
+          <tr><td><code>mode</code></td><td><code>'scroll' | 'input'</code></td><td><code>'scroll'</code></td><td>Scroll wheels, or text fields.</td></tr>
+          <tr><td><code>variant</code></td><td><code>'baseline' | 'expressive'</code></td><td><code>'expressive'</code></td><td>Colors of the fields and the AM/PM buttons.</td></tr>
+          <tr><td><code>format</code>, <code>interval</code>, <code>hideModeToggle</code></td><td></td><td></td><td>As on <code>time-picker</code>.</td></tr>
+          <tr><td><code>min</code>, <code>max</code></td><td><code>D | string</code></td><td>—</td><td>Bounds, as dates or strings like <code>08:30</code>.</td></tr>
+          <tr><td><code>disabled</code>, <code>aria-label</code>, <code>aria-labelledby</code></td><td></td><td></td><td>Also disabled by a disabled form control.</td></tr>
+        </tbody>
+      </table>
+    </div>
+  </article>
+
+  <article class="doc-section">
     <h3>Defaults and texts</h3>
     <interactive-code language="typescript">
       <textarea>providers: [
-  provideTimePickerOptions({ format: '24h', interval: '5m', modal: true }),
+  provideTimePickerOptions({ format: '24h', interval: '5m', variant: 'expressive' }),
   { provide: TimePickerIntl, useClass: MyTimePickerIntl }, // texts: selectTime, cancel, ok, hour, am, pm…
 ]</textarea>
     </interactive-code>
@@ -124,14 +146,15 @@ export class AppComponent {
     <h3>Theme tokens</h3>
     <p>
       Each token falls back to its Material 3 system token, so <code>mat.theme()</code> is enough.
+      The two variants have their own defaults; a token you set applies to both.
       Override some with the SCSS mixin (shown in the playground) or as CSS variables <code>--time-picker-&lt;token&gt;</code>.
     </p>
     <div class="api-table-wrapper">
       <table class="api-table">
-        <thead><tr><th>Token</th><th>Default</th></tr></thead>
+        <thead><tr><th>Token</th><th>Baseline</th><th>Expressive</th></tr></thead>
         <tbody>
           @for (t of tokens; track t[0]) {
-            <tr><td><code>{{ t[0] }}</code></td><td>{{ t[1] }}</td></tr>
+            <tr><td><code>{{ t[0] }}</code></td><td>{{ t[1] }}</td><td>{{ t[2] || '=' }}</td></tr>
           }
         </tbody>
       </table>
@@ -147,7 +170,8 @@ export class AppComponent {
           <tr><td><kbd>←</kbd> <kbd>→</kbd> <kbd>↑</kbd> <kbd>↓</kbd></td><td>On the dial: previous / next hour or minute.</td></tr>
           <tr><td><kbd>Page Up</kbd> <kbd>Page Down</kbd></td><td>On the dial: 3 hours or 5 minutes.</td></tr>
           <tr><td><kbd>Home</kbd> <kbd>End</kbd></td><td>On the dial: first / last available value.</td></tr>
-          <tr><td><kbd>↑</kbd> <kbd>↓</kbd></td><td>In the text fields: next / previous value.</td></tr>
+          <tr><td><kbd>↑</kbd> <kbd>↓</kbd></td><td>In the text fields and on the scroll wheels: next / previous value.</td></tr>
+          <tr><td><kbd>Page Up</kbd> <kbd>Page Down</kbd> <kbd>Home</kbd> <kbd>End</kbd></td><td>On the scroll wheels: 3 hours or 5 steps; first / last value.</td></tr>
           <tr><td><kbd>Enter</kbd></td><td>Confirm (OK).</td></tr>
           <tr><td><kbd>Esc</kbd></td><td>Cancel.</td></tr>
         </tbody>

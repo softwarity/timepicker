@@ -15,7 +15,7 @@
   </a>
 </p>
 
-Material Design 3 time picker for Angular: a clock dial and a keyboard input, in a popup below the field or in a dialog. Used like Angular Material's `mat-timepicker`: an input, a toggle, a picker.
+Material Design 3 time picker for Angular: a clock dial, scroll wheels and a keyboard input, baseline or M3 Expressive, in a popup below the field, in a dialog or in the page. Used like Angular Material's `mat-timepicker`: an input, a toggle, a picker.
 
 **[Live Demo](https://softwarity.github.io/timepicker/)**
 
@@ -33,9 +33,12 @@ Material Design 3 time picker for Angular: a clock dial and a keyboard input, in
 
 ## Features
 
-- **Material Design 3** — dial and input modes, vertical and horizontal layouts, as the M3 time picker spec draws them
+- **Material Design 3** — dial, input and scroll modes, vertical and horizontal layouts, as the M3 time picker spec draws them
+- **Baseline or Expressive** — the original M3 look, or M3 Expressive (`variant="expressive"`)
 - **Clock dial** — drag or tap the handle; hours then minutes; a two-ring dial in 24-hour format
-- **Keyboard input** — two text fields, switchable with the dial at any time
+- **Scroll wheels** — swipe, scroll or tap the hours and minutes, which loop round
+- **Keyboard input** — two text fields, switchable with the dial or the wheels at any time
+- **In the page** — `time-picker-inline` shows the wheels or the fields right in the page, no popup
 - **Like `mat-timepicker`** — `input[timePicker]`, `time-picker-toggle`, `time-picker`; forms, validation and `matInput` included
 - **Bounds and step** — `timePickerMin` / `timePickerMax` disable what is out of range; `interval` sets the minute step
 - **Localized** — 12 or 24 hours from the locale, texts from `TimePickerIntl`
@@ -84,12 +87,13 @@ Values are dates: only their time of day changes. With `matInput`, bind with `ng
 | Input | Type | Default | Description |
 |-------|------|---------|-------------|
 | `format` | `'12h' \| '24h' \| 'auto'` | `'auto'` | Hour cycle; `auto` follows the locale |
-| `mode` | `'dial' \| 'input'` | `'dial'` | Mode the picker opens in |
+| `mode` | `'dial' \| 'input' \| 'scroll'` | `'dial'` | Mode the picker opens in |
+| `variant` | `'baseline' \| 'expressive'` | `'baseline'` | Material Design 3, or M3 Expressive |
 | `orientation` | `'vertical' \| 'horizontal' \| 'auto'` | `'auto'` | `auto`: horizontal on a short landscape screen |
 | `modal` | `boolean` | `false` | Centered dialog over a scrim instead of a popup. A popup that fits neither below nor above the field opens as a dialog anyway |
 | `interval` | `number \| string` | 1 minute | Minute step: `15m`, `1h`, `30 min` or seconds |
 | `autoSwitchToMinutes` | `boolean` | `true` | Go to the minutes once an hour is picked |
-| `hideModeToggle` | `boolean` | `false` | Hide the dial / keyboard switch |
+| `hideModeToggle` | `boolean` | `false` | Hide the switch to the keyboard input |
 | `headline` | `string` | — | Replaces *Select time* / *Enter time* |
 | `aria-label`, `aria-labelledby`, `panelClass` | | | As on `mat-timepicker` |
 
@@ -107,6 +111,17 @@ Outputs: `selected`, `opened`, `closed`. Methods: `open()`, `close()`. Signal: `
 
 Typed text is read leniently (`14:30`, `14h30`, `1430`, `2:30 pm`…). Validation errors: `timePickerParse`, `timePickerMin`, `timePickerMax`.
 
+### `time-picker-inline`
+
+A picker in the page, as M3 Expressive allows for the scroll and input pickers: no popup, no OK button, the value changes as the user scrolls or types.
+
+```html
+<time-picker-inline [(value)]="alarm" />
+<time-picker-inline formControlName="start" mode="input" format="24h" />
+```
+
+Inputs: `value` (model), `mode` (`'scroll'` or `'input'`), `variant` (default `'expressive'`), `format`, `interval`, `min`, `max`, `hideModeToggle`, `disabled`. A `ControlValueAccessor`.
+
 ### `time-picker-toggle`
 
 `for` (the picker), `aria-label`, `disabled`, `tabIndex`, `disableRipple`. Project `[timePickerToggleIcon]` to change the icon.
@@ -115,7 +130,7 @@ Typed text is read leniently (`14:30`, `14h30`, `1430`, `2:30 pm`…). Validatio
 
 ```typescript
 providers: [
-  provideTimePickerOptions({ format: '24h', interval: '5m', modal: true }),
+  provideTimePickerOptions({ format: '24h', interval: '5m', variant: 'expressive' }),
   { provide: TimePickerIntl, useClass: MyTimePickerIntl }, // selectTime, cancel, ok, hour, am, pm…
 ]
 ```
@@ -141,9 +156,9 @@ Each token is also a CSS variable, `--time-picker-<token>`. The full list is in 
 
 | Key | Action |
 |-----|--------|
-| Arrows | On the dial: previous / next hour or minute. In a text field: next / previous value |
-| Page Up / Page Down | On the dial: 3 hours or 5 minutes |
-| Home / End | On the dial: first / last available value |
+| Arrows | On the dial: previous / next hour or minute. In a text field or on a wheel: next / previous value |
+| Page Up / Page Down | On the dial: 3 hours or 5 minutes. On a wheel: 3 hours or 5 steps |
+| Home / End | On the dial or a wheel: first / last value |
 | Enter | OK |
 | Esc | Cancel |
 

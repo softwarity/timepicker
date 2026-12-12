@@ -9,8 +9,14 @@ export interface TimeValue {
 /** How the hours are counted: 12 with AM/PM, or 24. */
 export type TimePickerFormat = '12h' | '24h';
 
-/** The two ways of picking a time defined by Material Design 3. */
-export type TimePickerMode = 'dial' | 'input';
+/**
+ * The ways of picking a time defined by Material Design 3: the clock `dial`, the keyboard `input`,
+ * and the `scroll` fields of M3 Expressive.
+ */
+export type TimePickerMode = 'dial' | 'input' | 'scroll';
+
+/** Look of the picker: the original Material Design 3 one, or M3 Expressive. */
+export type TimePickerVariant = 'baseline' | 'expressive';
 
 /** Layout of the picker: hours above the dial, or beside it. */
 export type TimePickerOrientation = 'vertical' | 'horizontal';

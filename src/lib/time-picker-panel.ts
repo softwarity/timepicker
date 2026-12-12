@@ -13,20 +13,25 @@ import {
   signal,
   untracked,
   viewChild,
+  viewChildren,
 } from '@angular/core';
 import { NgTemplateOutlet } from '@angular/common';
 import { MatButton, MatIconButton } from '@angular/material/button';
 import { ClockDial } from './clock-dial';
+import { ScrollField, ScrollFieldOption } from './scroll-field';
 import {
   PeriodLabels,
   TimePeriod,
   TimePickerFormat,
   TimePickerMode,
   TimePickerOrientation,
+  TimePickerVariant,
   TimePickerView,
   TimeValue,
   clampTime,
   from12h,
+  isHourAvailable,
+  isMinuteAvailable,
   isWithin,
   pad2,
   periodOf,
@@ -44,27 +49,33 @@ export interface TimePickerPanelTexts {
   period: string;
   switchToInput: string;
   switchToDial: string;
+  switchToScroll: string;
   invalidTime: string;
 }
 
 /**
- * Content of the opened time picker: headline, hour and minute selectors, AM/PM,
- * dial or text fields, and the actions. Internal: rendered by `TimePicker` in its overlay.
+ * Content of the time picker: headline (baseline), hour and minute fields, AM/PM,
+ * dial, text fields or scroll fields, and the actions. Internal: rendered by `TimePicker`
+ * in its overlay, and by `TimePickerInline` in the page.
  */
 @Component({
   selector: 'time-picker-panel',
   templateUrl: './time-picker-panel.html',
   styleUrl: './time-picker-panel.scss',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [ClockDial, MatButton, MatIconButton, NgTemplateOutlet],
+  imports: [ClockDial, ScrollField, MatButton, MatIconButton, NgTemplateOutlet],
   host: {
     'class': 'time-picker-panel',
-    'role': 'dialog',
+    '[attr.role]': 'inline() ? "group" : "dialog"',
     '[attr.id]': 'panelId()',
     '[attr.aria-label]': 'ariaLabel() || null',
-    '[attr.aria-labelledby]': 'ariaLabel() ? null : (ariaLabelledby() || headlineId)',
+    '[attr.aria-labelledby]': 'ariaLabel() ? null : (ariaLabelledby() || (showHeadline() ? headlineId : null))',
+    '[class.time-picker-panel-expressive]': 'variant() === "expressive"',
+    '[class.time-picker-panel-inline]': 'inline()',
     '[class.time-picker-panel-horizontal]': 'orientation() === "horizontal" && mode() === "dial"',
+    '[class.time-picker-panel-dial]': 'mode() === "dial"',
     '[class.time-picker-panel-input]': 'mode() === "input"',
+    '[class.time-picker-panel-scroll]': 'mode() === "scroll"',
     '[class.time-picker-panel-24h]': 'format() === "24h"',
     '(keydown)': 'onKeydown($event)',
   },
@@ -74,6 +85,11 @@ export class TimePickerPanel {
   readonly initialTime = input<TimeValue>({ hours: 0, minutes: 0 });
   readonly format = input<TimePickerFormat>('12h');
   readonly initialMode = input<TimePickerMode>('dial');
+  /** Mode the keyboard input switches back to; by default `scroll` when opened in it, else `dial`. */
+  readonly homeMode = input<'dial' | 'scroll' | null>(null);
+  readonly variant = input<TimePickerVariant>('baseline');
+  /** In the page: no container, no actions, every change is emitted at once. */
+  readonly inline = input(false);
   readonly orientation = input<TimePickerOrientation>('vertical');
   readonly min = input<TimeValue | null>(null);
   readonly max = input<TimeValue | null>(null);
@@ -87,6 +103,8 @@ export class TimePickerPanel {
   readonly texts = input.required<TimePickerPanelTexts>();
 
   readonly confirmed = output<TimeValue>();
+  /** Emits every change of the time (used inline). */
+  readonly timeChange = output<TimeValue>();
   readonly cancelled = output<void>();
   /** The size of the panel may have changed (mode switch): the popup re-measures its position. */
   readonly layoutChanged = output<void>();
@@ -101,14 +119,33 @@ export class TimePickerPanel {
   protected readonly is24h = computed(() => this.format() === '24h');
   protected readonly period = computed<TimePeriod>(() => periodOf(this.time().hours));
 
+  /** M3 Expressive writes the hour on two digits in 12-hour format too (07). */
   protected readonly hourText = computed(() => {
     const h = this.time().hours;
-    return this.is24h() ? pad2(h) : `${to12h(h)}`;
+    if (this.is24h()) {
+      return pad2(h);
+    }
+    return this.variant() === 'expressive' ? pad2(to12h(h)) : `${to12h(h)}`;
   });
   protected readonly minuteText = computed(() => pad2(this.time().minutes));
 
+  protected readonly home = computed<'dial' | 'scroll'>(() =>
+    this.homeMode() ?? (this.initialMode() === 'scroll' ? 'scroll' : 'dial'));
+
+  /** M3 Expressive dropped the headline; a custom one is still shown. */
+  protected readonly showHeadline = computed(() =>
+    !this.inline() && (this.headline() !== null || this.variant() === 'baseline'));
+
   protected readonly headlineText = computed(() =>
-    this.headline() ?? (this.mode() === 'dial' ? this.texts().selectTime : this.texts().enterTime));
+    this.headline() ?? (this.mode() === 'input' ? this.texts().enterTime : this.texts().selectTime));
+
+  protected readonly toggleLabel = computed(() => {
+    const texts = this.texts();
+    if (this.mode() !== 'input') {
+      return texts.switchToInput;
+    }
+    return this.home() === 'scroll' ? texts.switchToScroll : texts.switchToDial;
+  });
 
   /** Whether each period has at least one time inside the bounds. */
   protected readonly periodAvailable = computed(() => {
@@ -119,6 +156,60 @@ export class TimePickerPanel {
       pm: isWithin({ hours: 12, minutes: 0 }, null, max),
     };
   });
+
+  // ------------------------------------------------------------ scroll mode
+
+  protected readonly hourOptions = computed<ScrollFieldOption[]>(() => {
+    const min = this.min();
+    const max = this.max();
+    const step = this.step();
+    if (this.is24h()) {
+      return Array.from({ length: 24 }, (_, h) => ({ value: h, label: pad2(h), disabled: !isHourAvailable(h, min, max, step) }));
+    }
+    const period = this.period();
+    return [12, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11].map(h => ({
+      value: h,
+      label: pad2(h),
+      disabled: !isHourAvailable(from12h(h, period), min, max, step),
+    }));
+  });
+
+  protected readonly hourIndex = computed(() => {
+    const hours = this.time().hours;
+    return this.is24h() ? hours : to12h(hours) % 12;
+  });
+
+  /** Minutes on the scroll field: every `step` minutes (every minute for steps of an hour or more). */
+  private readonly minuteStepOnField = computed(() => (this.step() < 60 && 60 % this.step() === 0 ? this.step() : 1));
+
+  protected readonly minuteOptions = computed<ScrollFieldOption[]>(() => {
+    const step = this.minuteStepOnField();
+    const hours = this.time().hours;
+    const min = this.min();
+    const max = this.max();
+    return Array.from({ length: 60 / step }, (_, i) => i * step).map(m => ({
+      value: m,
+      label: pad2(m),
+      disabled: !isMinuteAvailable(hours, m, min, max, this.step()),
+    }));
+  });
+
+  protected readonly minuteIndex = computed(() => {
+    const step = this.minuteStepOnField();
+    return Math.round(this.time().minutes / step) % (60 / step);
+  });
+
+  protected onScrollHour(index: number): void {
+    const option = this.hourOptions()[index];
+    const { hours, minutes } = this.time();
+    const next = this.is24h() ? option.value : from12h(option.value, periodOf(hours));
+    this.setTime(clampTime({ hours: next, minutes }, this.min(), this.max(), this.step()));
+  }
+
+  protected onScrollMinute(index: number): void {
+    const option = this.minuteOptions()[index];
+    this.setTime(clampTime({ hours: this.time().hours, minutes: option.value }, this.min(), this.max(), this.step()));
+  }
 
   // ------------------------------------------------------------ input mode
 
@@ -131,14 +222,19 @@ export class TimePickerPanel {
   private readonly hourInput = viewChild<ElementRef<HTMLInputElement>>('hourInput');
   private readonly minuteInput = viewChild<ElementRef<HTMLInputElement>>('minuteInput');
   private readonly dial = viewChild(ClockDial);
+  private readonly scrollFields = viewChildren(ScrollField);
   private readonly host = inject<ElementRef<HTMLElement>>(ElementRef);
   private readonly injector = inject(Injector);
 
   constructor() {
-    // Focus the dial, or the hour field, as soon as the panel is shown and on every mode switch.
+    // Focus the dial, the hour field or the hour wheel, as soon as the panel is shown and on every mode switch.
+    let first = true;
     effect(() => {
       const mode = this.mode();
       untracked(() => {
+        // Inline, the picker does not take the focus when the page shows it.
+        const focus = !(first && this.inline());
+        first = false;
         if (mode === 'input') {
           this.hourField.set(this.hourText());
           this.minuteField.set(this.minuteText());
@@ -146,7 +242,9 @@ export class TimePickerPanel {
           this.minuteInvalid.set(false);
         }
         afterNextRender(() => {
-          this.focusInitial();
+          if (focus) {
+            this.focusInitial();
+          }
           this.layoutChanged.emit();
         }, { injector: this.injector });
       });
@@ -160,7 +258,19 @@ export class TimePickerPanel {
   }
 
   protected onDialChange(time: TimeValue): void {
+    this.setTime(time);
+  }
+
+  /** Changes the time being edited; inline, the change is published at once. */
+  private setTime(time: TimeValue): void {
+    const current = this.time();
+    if (current.hours === time.hours && current.minutes === time.minutes) {
+      return;
+    }
     this.time.set(time);
+    if (this.inline() && isWithin(time, this.min(), this.max())) {
+      this.timeChange.emit(time);
+    }
   }
 
   protected onHourPicked(): void {
@@ -175,7 +285,7 @@ export class TimePickerPanel {
       return;
     }
     const next = { hours: from12h(to12h(hours), period), minutes };
-    this.time.set(clampTime(next, this.min(), this.max(), this.step()));
+    this.setTime(clampTime(next, this.min(), this.max(), this.step()));
     if (this.mode() === 'input') {
       this.setFieldText('hour', this.hourText());
       this.setFieldText('minute', this.minuteText());
@@ -186,7 +296,7 @@ export class TimePickerPanel {
     if (this.mode() === 'input' && !this.commitFields()) {
       return;
     }
-    this.mode.set(this.mode() === 'dial' ? 'input' : 'dial');
+    this.mode.set(this.mode() === 'input' ? this.home() : 'input');
     this.view.set('hours');
   }
 
@@ -226,13 +336,13 @@ export class TimePickerPanel {
         const next = this.is24h()
           ? (hours + delta + 24) % 24
           : from12h(((to12h(hours) - 1 + delta + 12) % 12) + 1, periodOf(hours));
-        this.time.set({ hours: next, minutes });
+        this.setTime({ hours: next, minutes });
         this.setFieldText('hour', this.hourText());
         this.hourInvalid.set(false);
       } else {
         const step = Math.min(this.step(), 60);
         const next = (Math.round(minutes / step) * step + delta * step + 60) % 60;
-        this.time.set({ hours, minutes: next });
+        this.setTime({ hours, minutes: next });
         this.setFieldText('minute', this.minuteText());
         this.minuteInvalid.set(false);
       }
@@ -297,7 +407,7 @@ export class TimePickerPanel {
       this.minuteInvalid.set(minutes === null);
     }
     const current = this.time();
-    this.time.set({ hours: hours ?? current.hours, minutes: minutes ?? current.minutes });
+    this.setTime({ hours: hours ?? current.hours, minutes: minutes ?? current.minutes });
     return hours !== null && minutes !== null;
   }
 
@@ -326,6 +436,9 @@ export class TimePickerPanel {
   }
 
   protected onKeydown(event: KeyboardEvent): void {
+    if (this.inline()) {
+      return;
+    }
     if (event.key === 'Escape' && !event.altKey && !event.ctrlKey && !event.metaKey && !event.shiftKey) {
       event.preventDefault();
       event.stopPropagation();
@@ -354,6 +467,8 @@ export class TimePickerPanel {
       const field = this.hourInput()?.nativeElement;
       field?.focus();
       field?.select();
+    } else if (this.mode() === 'scroll') {
+      this.scrollFields()[0]?.focus();
     } else {
       this.dial()?.focus();
     }

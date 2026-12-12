@@ -30,6 +30,7 @@ import { _getEventTarget, _getFocusedElementPierceShadowDom } from '@angular/cdk
 import { MAT_DATE_LOCALE } from '@angular/material/core';
 import { Subscription, map, startWith } from 'rxjs';
 import { TimePickerIntl } from './time-picker-intl';
+import { localeString, panelTexts } from './time-picker-common';
 import { TIME_PICKER_DEFAULT_OPTIONS } from './time-picker-options';
 import { TimePickerPanel, TimePickerPanelTexts } from './time-picker-panel';
 import {
@@ -37,6 +38,7 @@ import {
   TimePickerFormat,
   TimePickerMode,
   TimePickerOrientation,
+  TimePickerVariant,
   TimeValue,
   clampTime,
   localeFormat,
@@ -69,7 +71,7 @@ export interface TimePickerConnectedInput<D> {
 let nextId = 0;
 
 /**
- * A Material Design 3 time picker: a clock dial and a keyboard input, in a popup or a dialog.
+ * A Material Design 3 time picker: a clock dial, scroll wheels and a keyboard input, in a popup or a dialog.
  * Connect it to an input with `[timePicker]` and open it with a `time-picker-toggle`,
  * the way `mat-timepicker` is used.
  *
@@ -96,6 +98,7 @@ let nextId = 0;
         [initialTime]="initialTime()"
         [format]="resolvedFormat()"
         [initialMode]="mode()"
+        [variant]="variant()"
         [orientation]="resolvedOrientation()"
         [min]="openMin()"
         [max]="openMax()"
@@ -123,8 +126,10 @@ export class TimePicker<D> implements OnDestroy {
 
   /** `12h` (with AM/PM), `24h`, or `auto` to follow the locale. */
   readonly format = input<TimePickerFormat | 'auto'>(this.defaults.format ?? 'auto');
-  /** Mode the picker opens in: the clock `dial`, or the keyboard `input`. */
+  /** Mode the picker opens in: the clock `dial`, the keyboard `input`, or the `scroll` fields. */
   readonly mode = input<TimePickerMode>(this.defaults.mode ?? 'dial');
+  /** `baseline` (Material Design 3) or `expressive` (M3 Expressive). */
+  readonly variant = input<TimePickerVariant>(this.defaults.variant ?? 'baseline');
   /** `vertical`, `horizontal` (dial beside the time), or `auto`: horizontal on a short landscape screen. */
   readonly orientation = input<TimePickerOrientation | 'auto'>(this.defaults.orientation ?? 'auto');
   /** Open as a centered dialog over a scrim instead of a popup below the field. */
@@ -133,7 +138,7 @@ export class TimePicker<D> implements OnDestroy {
   readonly interval = input<number | string | null>(this.defaults.interval ?? null);
   /** Move on to the minutes once an hour is picked on the dial. */
   readonly autoSwitchToMinutes = input(this.defaults.autoSwitchToMinutes ?? true, { transform: booleanAttribute });
-  /** Hide the button that switches between the dial and the keyboard input. */
+  /** Hide the button that switches to the keyboard input and back. */
   readonly hideModeToggle = input(this.defaults.hideModeToggle ?? false, { transform: booleanAttribute });
   /** Replaces the headline (`Select time` / `Enter time`). */
   readonly headline = input<string | null>(null);
@@ -192,19 +197,7 @@ export class TimePicker<D> implements OnDestroy {
 
   protected readonly texts = computed<TimePickerPanelTexts>(() => {
     this.intlChanges();
-    const i = this.intl;
-    return {
-      selectTime: i.selectTime,
-      enterTime: i.enterTime,
-      cancel: i.cancel,
-      ok: i.ok,
-      hour: i.hour,
-      minute: i.minute,
-      period: i.period,
-      switchToInput: i.switchToInput,
-      switchToDial: i.switchToDial,
-      invalidTime: i.invalidTime,
-    };
+    return panelTexts(this.intl);
   });
 
   protected readonly resolvedAriaLabelledby = computed(() => {
@@ -288,13 +281,7 @@ export class TimePicker<D> implements OnDestroy {
   }
 
   private localeString(): string | undefined {
-    const locale = this.locale as unknown;
-    if (typeof locale === 'string') {
-      return locale;
-    }
-    // Some date adapters use locale objects (date-fns, Luxon): read their code.
-    const code = (locale as { code?: string; locale?: string } | null)?.code ?? (locale as { locale?: string } | null)?.locale;
-    return typeof code === 'string' ? code : undefined;
+    return localeString(this.locale);
   }
 
   private computeOrientation(): TimePickerOrientation {
@@ -311,10 +298,21 @@ export class TimePicker<D> implements OnDestroy {
 
   /** Size of the panel about to open, from the M3 measures, to place it before it renders. */
   private panelSize(): { width: number; height: number } {
-    if (this.mode() === 'input') {
+    const mode = this.mode();
+    const horizontal = this.resolvedOrientation() === 'horizontal';
+    if (this.variant() === 'expressive') {
+      if (mode !== 'dial') {
+        return { width: 304, height: 200 };
+      }
+      return horizontal ? { width: 572, height: 376 } : { width: 304, height: 472 };
+    }
+    if (mode === 'input') {
       return { width: 328, height: 250 };
     }
-    return this.resolvedOrientation() === 'horizontal' ? { width: 572, height: 404 } : { width: 328, height: 524 };
+    if (mode === 'scroll') {
+      return { width: 328, height: 260 };
+    }
+    return horizontal ? { width: 572, height: 404 } : { width: 328, height: 524 };
   }
 
   private createOverlay(connected: TimePickerConnectedInput<D>): OverlayRef {

@@ -19,9 +19,9 @@ export class TimePickerIntl {
   /** Emits when the texts change, so open pickers refresh. */
   readonly changes = new Subject<void>();
 
-  /** Headline of the dial mode. */
+  /** Headline of the dial and scroll modes (baseline variant only). */
   selectTime = 'Select time';
-  /** Headline of the input mode. */
+  /** Headline of the input mode (baseline variant only). */
   enterTime = 'Enter time';
   cancel = 'Cancel';
   ok = 'OK';
@@ -34,6 +34,7 @@ export class TimePickerIntl {
   pm: string | null = null;
   switchToInput = 'Switch to text input mode';
   switchToDial = 'Switch to clock mode';
+  switchToScroll = 'Switch to scroll mode';
   /** Label of the button next to the input. */
   openPicker = 'Open time picker';
   /** Supporting text of an invalid field in the input mode. */

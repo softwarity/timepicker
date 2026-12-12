@@ -2,10 +2,12 @@ import { Component, CUSTOM_ELEMENTS_SCHEMA, OnDestroy, computed, effect, signal 
 import { DatePipe, JsonPipe } from '@angular/common';
 import { FormControl, FormsModule, ReactiveFormsModule, Validators } from '@angular/forms';
 import { MatButtonModule } from '@angular/material/button';
+import { MatChipsModule } from '@angular/material/chips';
 import { MatFormFieldModule } from '@angular/material/form-field';
 import { MatIconModule } from '@angular/material/icon';
 import { MatInputModule } from '@angular/material/input';
-import { TimePicker, TimePickerInput, TimePickerToggle } from '@softwarity/timepicker';
+import { MatSlideToggleModule } from '@angular/material/slide-toggle';
+import { TimePicker, TimePickerInline, TimePickerInput, TimePickerToggle } from '@softwarity/timepicker';
 import { LocalizedPickerComponent } from './localized-picker.component';
 import '@softwarity/interactive-code';
 
@@ -34,10 +36,13 @@ function token(key: string, light: string, dark: string): TokenOverride {
     FormsModule,
     ReactiveFormsModule,
     MatButtonModule,
+    MatChipsModule,
     MatFormFieldModule,
     MatIconModule,
     MatInputModule,
+    MatSlideToggleModule,
     TimePicker,
+    TimePickerInline,
     TimePickerInput,
     TimePickerToggle,
     LocalizedPickerComponent,
@@ -54,7 +59,8 @@ export class PlaygroundComponent implements OnDestroy {
 
   // Picker options
   protected readonly format = signal<'auto' | '12h' | '24h'>('12h');
-  protected readonly mode = signal<'dial' | 'input'>('dial');
+  protected readonly mode = signal<'dial' | 'input' | 'scroll'>('dial');
+  protected readonly variant = signal<'baseline' | 'expressive'>('baseline');
   protected readonly orientation = signal<'auto' | 'vertical' | 'horizontal'>('vertical');
   protected readonly modal = signal(false);
   protected readonly interval = signal('1m');
@@ -66,6 +72,27 @@ export class PlaygroundComponent implements OnDestroy {
   protected readonly lastEvent = signal('—');
   protected readonly appearance = signal<'fill' | 'outline'>('outline');
   protected readonly plainTime = signal<Date | null>(null);
+
+  // Inline
+  protected readonly inlineMode = signal<'scroll' | 'input'>('scroll');
+  protected readonly inlineFormat = signal<'12h' | '24h'>('12h');
+  protected readonly inlineTime = signal<Date | null>(new Date(2026, 0, 1, 7, 0));
+
+  // Alarm: the picker paired with the days of the week, as on m3.material.io
+  protected readonly days = ['S', 'M', 'T', 'W', 'T', 'F', 'S'];
+  protected readonly dayNames = ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'];
+  protected readonly alarmTime = signal<Date | null>(new Date(2026, 0, 1, 7, 0));
+  protected readonly alarmDays = signal<number[]>([1, 2, 3, 4, 5]);
+  protected readonly alarmOn = signal(true);
+  protected readonly alarmSummary = computed(() => {
+    const time = this.alarmTime();
+    const days = [...this.alarmDays()].sort();
+    const when = days.length === 7 ? 'every day'
+      : days.join() === '1,2,3,4,5' ? 'on weekdays'
+      : days.length === 0 ? 'once'
+      : days.map(d => this.dayNames[d].slice(0, 3)).join(', ');
+    return `${time ? time.toLocaleTimeString('en-US', { hour: 'numeric', minute: '2-digit' }) : '—'}, ${when}`;
+  });
 
   // Reactive forms
   protected readonly control = new FormControl<Date | null>(null, Validators.required);

@@ -2,11 +2,12 @@
 @use 'sass:list';
 @use 'sass:meta';
 
-/// Tokens of @softwarity/timepicker. Each one defaults to the Material 3 system token in brackets,
-/// so a `mat.theme()` is enough; override only what should differ.
+/// Tokens of @softwarity/timepicker. Each one defaults to the Material 3 system token in the comment
+/// (baseline / M3 Expressive when they differ), so a `mat.theme()` is enough; override only what
+/// should differ. A token applies to both variants.
 $tokens: (
   // Container
-  container-color: null,                                 // surface-container-high
+  container-color: null,                                 // surface-container-high / surface-container
   container-shape: null,                                 // corner-extra-large (28px)
   container-elevation-shadow: null,                      // level3
   headline-color: null,                                  // on-surface-variant
@@ -15,23 +16,25 @@ $tokens: (
   mode-toggle-color: null,                               // on-surface-variant
   error-color: null,                                     // error
   // Hour and minute selectors (dial mode)
-  time-selector-container-shape: null,                   // corner-small (8px)
-  time-selector-label-font: null,                        // display-large
-  time-selector-selected-container-color: null,          // primary-container
-  time-selector-selected-label-color: null,              // on-primary-container
-  time-selector-unselected-container-color: null,        // surface-container-highest
+  time-selector-container-shape: null,                   // corner-small (8px) / corner-large (16px)
+  time-selector-label-font: null,                        // display-large / emphasized display-large
+  time-selector-selected-container-color: null,          // primary-container / surface-container-lowest
+  time-selector-selected-label-color: null,              // on-primary-container / primary
+  time-selector-selected-outline-color: null,            // none / primary
+  time-selector-unselected-container-color: null,        // surface-container-highest / surface-container-lowest
   time-selector-unselected-label-color: null,            // on-surface
   separator-color: null,                                 // on-surface
   // AM / PM
-  period-selector-container-shape: null,                 // corner-small (8px)
-  period-selector-outline-color: null,                   // outline
+  period-selector-container-shape: null,                 // corner-small (8px) / corner-large (16px)
+  period-selector-outline-color: null,                   // outline (baseline only)
   period-selector-label-font: null,                      // title-medium
-  period-selector-selected-container-color: null,        // tertiary-container
-  period-selector-selected-label-color: null,            // on-tertiary-container
+  period-selector-selected-container-color: null,        // tertiary-container / primary-container
+  period-selector-selected-label-color: null,            // on-tertiary-container / on-primary-container
+  period-selector-unselected-container-color: null,      // none / surface-container-lowest
   period-selector-unselected-label-color: null,          // on-surface-variant
   // Clock dial
   clock-dial-size: null,                                 // 256px
-  clock-dial-color: null,                                // surface-container-highest
+  clock-dial-color: null,                                // surface-container-highest / surface-container-lowest
   clock-dial-label-font: null,                           // body-large
   clock-dial-inner-label-font: null,                     // body-medium (inner ring, 24h)
   clock-dial-label-color: null,                          // on-surface
@@ -39,13 +42,19 @@ $tokens: (
   clock-dial-selector-color: null,                       // primary (handle, track, center)
   clock-dial-selector-track-width: null,                 // 2px
   // Text fields (input mode)
-  time-field-container-shape: null,                      // corner-small (8px)
-  time-field-container-color: null,                      // surface-container-highest
+  time-field-container-shape: null,                      // corner-small (8px) / corner-large (16px)
+  time-field-container-color: null,                      // surface-container-highest / surface-container-lowest
   time-field-label-color: null,                          // on-surface
-  time-field-label-font: null,                           // display-medium
-  time-field-focus-container-color: null,                // primary-container
-  time-field-focus-label-color: null,                    // on-primary-container
+  time-field-label-font: null,                           // display-medium / emphasized display-large
+  time-field-focus-container-color: null,                // primary-container / surface-container-lowest
+  time-field-focus-label-color: null,                    // on-primary-container / primary
   time-field-focus-outline-color: null,                  // primary
+  // Scroll fields (scroll mode)
+  scroll-field-container-color: null,                    // surface-container-lowest
+  scroll-field-container-shape: null,                    // corner-large (16px)
+  scroll-field-label-font: null,                         // emphasized display-large
+  scroll-field-selected-label-color: null,               // on-surface
+  scroll-field-unselected-label-color: null,             // outline
   supporting-text-color: null,                           // on-surface-variant
   supporting-text-font: null,                            // body-small
 );

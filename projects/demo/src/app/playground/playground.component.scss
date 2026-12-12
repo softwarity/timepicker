@@ -148,3 +148,56 @@ interactive-code.inline-code {
     outline-offset: -1px;
   }
 }
+
+// Alarm example: the inline picker over a row of day chips, on a surface like the M3 image.
+.alarm-card {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 16px;
+  max-width: 100%;
+  padding: 16px;
+  border-radius: 28px;
+  background: var(--mat-sys-surface-container-low);
+}
+
+.alarm-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  align-self: stretch;
+}
+
+.alarm-summary {
+  font: var(--mat-sys-title-medium);
+}
+
+.alarm-days {
+  // Round day buttons, as on m3.material.io: the color tells the selection, no checkmark.
+  --mat-chip-container-shape-radius: 50%;
+  --mat-chip-with-icon-selected-icon-color: transparent;
+
+  mat-chip-option {
+    width: 40px;
+    min-width: 0;
+    height: 40px;
+  }
+
+  ::ng-deep .mat-mdc-chip-graphic {
+    display: none;
+  }
+
+  ::ng-deep .mdc-evolution-chip__action--primary {
+    padding-inline: 0 !important;
+    justify-content: center;
+  }
+
+  ::ng-deep .mdc-evolution-chip__cell--primary,
+  ::ng-deep .mdc-evolution-chip__action--primary,
+  ::ng-deep .mdc-evolution-chip__text-label {
+    width: 100%;
+    justify-content: center;
+    text-align: center;
+  }
+}

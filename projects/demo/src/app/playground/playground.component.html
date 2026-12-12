@@ -22,6 +22,7 @@
   <time-picker #picker
     format="${format}"
     mode="${mode}"
+    variant="${variant}"
     orientation="${orientation}"
     interval="${interval}"
     [modal]="${modal}"
@@ -33,7 +34,8 @@
     <code-binding key="timePickerMin" type="attribute" [value]="useMin()" (change)="useMin.set($any($event).detail)"></code-binding>
     <code-binding key="timePickerMax" type="attribute" [value]="useMax()" (change)="useMax.set($any($event).detail)"></code-binding>
     <code-binding key="format" type="select" options="auto,12h,24h" [value]="format()" (change)="format.set($any($event).detail)"></code-binding>
-    <code-binding key="mode" type="select" options="dial,input" [value]="mode()" (change)="mode.set($any($event).detail)"></code-binding>
+    <code-binding key="mode" type="select" options="dial,input,scroll" [value]="mode()" (change)="mode.set($any($event).detail)"></code-binding>
+    <code-binding key="variant" type="select" options="baseline,expressive" [value]="variant()" (change)="variant.set($any($event).detail)"></code-binding>
     <code-binding key="orientation" type="select" options="auto,vertical,horizontal" [value]="orientation()" (change)="orientation.set($any($event).detail)"></code-binding>
     <code-binding key="interval" type="select" options="1m,5m,15m,30m" [value]="interval()" (change)="interval.set($any($event).detail)"></code-binding>
     <code-binding key="modal" type="boolean" [value]="modal()" (change)="modal.set($any($event).detail)"></code-binding>
@@ -55,6 +57,7 @@
         <time-picker #picker
           [format]="format()"
           [mode]="mode()"
+          [variant]="variant()"
           [orientation]="orientation()"
           [interval]="interval()"
           [modal]="modal()"
@@ -126,6 +129,59 @@ html {
     }
   </interactive-code>
 
+  <!-- Inline -->
+  <h3 class="section-heading">In the page</h3>
+  <p class="section-intro">
+    M3 Expressive places the <code>scroll</code> and <code>input</code> pickers right in the page: no popup and no OK button,
+    the value changes as the wheels turn. <code>time-picker-inline</code> takes <code>ngModel</code>, a form control or <code>[(value)]</code>.
+  </p>
+  <interactive-code language="html">
+    <textarea><time-picker-inline [(value)]="alarm" mode="${inlineMode}" format="${inlineFormat}" /></textarea>
+    <code-binding key="inlineMode" type="select" options="scroll,input" [value]="inlineMode()" (change)="inlineMode.set($any($event).detail)"></code-binding>
+    <code-binding key="inlineFormat" type="select" options="12h,24h" [value]="inlineFormat()" (change)="inlineFormat.set($any($event).detail)"></code-binding>
+  </interactive-code>
+  <div class="preview-wrapper">
+    <div class="preview-area">
+      <time-picker-inline [(value)]="inlineTime" [mode]="inlineMode()" [format]="inlineFormat()" />
+    </div>
+    <div class="result-display">
+      <span class="label">value:</span>
+      <code>{{ inlineTime() ? (inlineTime() | date: 'HH:mm') : 'null' }}</code>
+    </div>
+  </div>
+
+  <!-- Alarm -->
+  <h3 class="section-heading">Alarm: with the days of the week</h3>
+  <p class="section-intro">
+    Material Design 3 pairs the time with the days of the week for alarms. The days are not part of the picker:
+    a row of filter chips under <code>time-picker-inline</code> does it.
+  </p>
+  <interactive-code language="html">
+    <textarea><time-picker-inline [(value)]="alarm" />
+<mat-chip-listbox multiple [(ngModel)]="days" aria-label="Repeat on">
+  &#64;for (day of ['S', 'M', 'T', 'W', 'T', 'F', 'S']; track $index) &#123;
+    <mat-chip-option [value]="$index">&#123;&#123; day &#125;&#125;</mat-chip-option>
+  &#125;
+</mat-chip-listbox></textarea>
+  </interactive-code>
+  <div class="preview-wrapper">
+    <div class="preview-area">
+      <div class="alarm-card">
+        <div class="alarm-header">
+          <span class="alarm-summary">{{ alarmSummary() }}</span>
+          <mat-slide-toggle [checked]="alarmOn()" (change)="alarmOn.set($event.checked)" aria-label="Alarm on" />
+        </div>
+        <time-picker-inline [(value)]="alarmTime" format="12h" [disabled]="!alarmOn()" aria-label="Alarm time" />
+        <mat-chip-listbox class="alarm-days" multiple aria-label="Repeat on" [disabled]="!alarmOn()"
+          [ngModel]="alarmDays()" (ngModelChange)="alarmDays.set($event)">
+          @for (day of days; track $index) {
+            <mat-chip-option [value]="$index" [attr.aria-label]="dayNames[$index]">{{ day }}</mat-chip-option>
+          }
+        </mat-chip-listbox>
+      </div>
+    </div>
+  </div>
+
   <!-- Reactive forms -->
   <h3 class="section-heading">Forms and validation</h3>
   <p class="section-intro">
@@ -134,9 +190,9 @@ html {
   </p>
   <interactive-code language="html">
     <textarea><input matInput [timePicker]="picker" [formControl]="control" timePickerMin="08:00" timePickerMax="20:00">
-@if (control.hasError('timePickerParse')) { <mat-error>Not a time</mat-error> }
-@if (control.hasError('timePickerMin')) { <mat-error>Not before 08:00</mat-error> }
-@if (control.hasError('timePickerMax')) { <mat-error>Not after 20:00</mat-error> }</textarea>
+&#64;if (control.hasError('timePickerParse')) &#123; <mat-error>Not a time</mat-error> &#125;
+&#64;if (control.hasError('timePickerMin')) &#123; <mat-error>Not before 08:00</mat-error> &#125;
+&#64;if (control.hasError('timePickerMax')) &#123; <mat-error>Not after 20:00</mat-error> &#125;</textarea>
   </interactive-code>
   <div class="preview-wrapper">
     <div class="preview-area">
