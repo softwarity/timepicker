@@ -2,6 +2,10 @@
 
 ## NEXT RELEASE
 
+---
+
+## 1.0.0
+
 ### Features
 
 - **Material Design 3 time picker**, used like `mat-timepicker`: `input[timePicker]`, `time-picker-toggle`, `time-picker`.
