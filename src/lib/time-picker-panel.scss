@@ -1,0 +1,305 @@
+// Every value reads a --time-picker-* token first, then the Material 3 system token,
+// then the Material 3 baseline, so the picker follows the application theme by default.
+
+:host {
+  display: flex;
+  flex-direction: column;
+  box-sizing: border-box;
+  min-width: 328px;
+  padding: 24px;
+  border-radius: var(--time-picker-container-shape, var(--mat-sys-corner-extra-large, 28px));
+  background: var(--time-picker-container-color, var(--mat-sys-surface-container-high, #ece6f0));
+  box-shadow: var(--time-picker-container-elevation-shadow, var(--mat-sys-level3, 0 1px 3px 0 rgb(0 0 0 / 30%), 0 4px 8px 3px rgb(0 0 0 / 15%)));
+  color: var(--mat-sys-on-surface, #1d1b20);
+  font-family: var(--mat-sys-body-large-font, Roboto, sans-serif);
+  -webkit-font-smoothing: antialiased;
+  animation: time-picker-enter 200ms cubic-bezier(0.05, 0.7, 0.1, 1);
+  outline: none;
+}
+
+@keyframes time-picker-enter {
+  from {
+    opacity: 0;
+    transform: scale(0.92);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  :host {
+    animation: none;
+  }
+}
+
+.time-picker-headline {
+  margin-bottom: 20px;
+  font: var(--time-picker-headline-font, var(--mat-sys-label-medium, 500 12px / 16px Roboto, sans-serif));
+  letter-spacing: var(--mat-sys-label-medium-tracking, 0.5px);
+  color: var(--time-picker-headline-color, var(--mat-sys-on-surface-variant, #49454f));
+}
+
+// ------------------------------------------------------------------ shared button reset
+
+%reset-button {
+  position: relative;
+  margin: 0;
+  padding: 0;
+  border: none;
+  background: none;
+  color: inherit;
+  font: inherit;
+  cursor: pointer;
+  overflow: hidden;
+  outline: none;
+  -webkit-tap-highlight-color: transparent;
+
+  // State layer: hover 8 %, focus and press 10 %, in the color of the label.
+  &::before {
+    content: '';
+    position: absolute;
+    inset: 0;
+    background: currentColor;
+    opacity: 0;
+    pointer-events: none;
+    transition: opacity 150ms linear;
+  }
+
+  &:hover::before {
+    opacity: 0.08;
+  }
+
+  &:focus-visible::before,
+  &:active::before {
+    opacity: 0.1;
+  }
+
+  &:focus-visible {
+    outline: 2px solid var(--time-picker-focus-indicator-color, var(--mat-sys-secondary, #625b71));
+    outline-offset: 2px;
+    z-index: 1;
+  }
+
+  &:disabled {
+    cursor: default;
+    opacity: 0.38;
+
+    &::before {
+      opacity: 0;
+    }
+  }
+}
+
+// ------------------------------------------------------------------ dial mode
+
+.time-picker-body {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+}
+
+.time-picker-display {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.time-picker-selectors {
+  display: flex;
+  align-items: center;
+}
+
+.time-picker-selector {
+  @extend %reset-button;
+  width: 96px;
+  height: 80px;
+  border-radius: var(--time-picker-time-selector-container-shape, var(--mat-sys-corner-small, 8px));
+  font: var(--time-picker-time-selector-label-font, var(--mat-sys-display-large, 400 57px / 64px Roboto, sans-serif));
+  letter-spacing: var(--mat-sys-display-large-tracking, -0.25px);
+  background: var(--time-picker-time-selector-unselected-container-color, var(--mat-sys-surface-container-highest, #e6e0e9));
+  color: var(--time-picker-time-selector-unselected-label-color, var(--mat-sys-on-surface, #1d1b20));
+  transition: background-color 150ms linear, color 150ms linear;
+
+  &.selected {
+    background: var(--time-picker-time-selector-selected-container-color, var(--mat-sys-primary-container, #eaddff));
+    color: var(--time-picker-time-selector-selected-label-color, var(--mat-sys-on-primary-container, #4f378b));
+  }
+}
+
+:host(.time-picker-panel-24h:not(.time-picker-panel-horizontal)) .time-picker-selector {
+  width: 114px;
+}
+
+.time-picker-separator {
+  width: 24px;
+  flex: none;
+  text-align: center;
+  font: var(--time-picker-time-selector-label-font, var(--mat-sys-display-large, 400 57px / 64px Roboto, sans-serif));
+  color: var(--time-picker-separator-color, var(--mat-sys-on-surface, #1d1b20));
+  user-select: none;
+}
+
+.time-picker-period {
+  display: flex;
+  flex-direction: column;
+  flex: none;
+  box-sizing: border-box;
+  width: 52px;
+  height: 80px;
+  margin-inline-start: 12px;
+  border: 1px solid var(--time-picker-period-selector-outline-color, var(--mat-sys-outline, #79747e));
+  border-radius: var(--time-picker-period-selector-container-shape, var(--mat-sys-corner-small, 8px));
+  overflow: hidden;
+}
+
+.time-picker-period-button {
+  @extend %reset-button;
+  flex: 1;
+  font: var(--time-picker-period-selector-label-font, var(--mat-sys-title-medium, 500 16px / 24px Roboto, sans-serif));
+  letter-spacing: var(--mat-sys-title-medium-tracking, 0.15px);
+  color: var(--time-picker-period-selector-unselected-label-color, var(--mat-sys-on-surface-variant, #49454f));
+  transition: background-color 150ms linear, color 150ms linear;
+
+  & + & {
+    border-top: 1px solid var(--time-picker-period-selector-outline-color, var(--mat-sys-outline, #79747e));
+  }
+
+  &.selected {
+    background: var(--time-picker-period-selector-selected-container-color, var(--mat-sys-tertiary-container, #ffd8e4));
+    color: var(--time-picker-period-selector-selected-label-color, var(--mat-sys-on-tertiary-container, #633b48));
+  }
+
+  &:focus-visible {
+    outline-offset: -2px;
+  }
+}
+
+time-picker-clock-dial {
+  margin-top: 36px;
+}
+
+// Horizontal: the time and the period on the left, the dial on the right.
+:host(.time-picker-panel-horizontal) {
+  .time-picker-body {
+    flex-direction: row;
+    align-items: center;
+    gap: 52px;
+  }
+
+  .time-picker-display {
+    flex-direction: column;
+    align-items: stretch;
+  }
+
+  .time-picker-period {
+    flex-direction: row;
+    width: 216px;
+    height: 38px;
+    margin-inline-start: 0;
+    margin-top: 12px;
+  }
+
+  .time-picker-period-button + .time-picker-period-button {
+    border-top: none;
+    border-inline-start: 1px solid var(--time-picker-period-selector-outline-color, var(--mat-sys-outline, #79747e));
+  }
+
+  time-picker-clock-dial {
+    margin-top: 0;
+  }
+}
+
+// ------------------------------------------------------------------ input mode
+
+.time-picker-inputs {
+  display: flex;
+  align-items: flex-start;
+  justify-content: center;
+
+  .time-picker-separator {
+    height: 72px;
+    line-height: 72px;
+  }
+
+  .time-picker-period {
+    height: 72px;
+  }
+}
+
+.time-picker-field {
+  display: flex;
+  flex-direction: column;
+  width: 96px;
+}
+
+.time-picker-field-input {
+  box-sizing: border-box;
+  width: 96px;
+  height: 72px;
+  margin: 0;
+  padding: 0;
+  border: none;
+  border-radius: var(--time-picker-time-field-container-shape, var(--mat-sys-corner-small, 8px));
+  background: var(--time-picker-time-field-container-color, var(--mat-sys-surface-container-highest, #e6e0e9));
+  color: var(--time-picker-time-field-label-color, var(--mat-sys-on-surface, #1d1b20));
+  font: var(--time-picker-time-field-label-font, var(--mat-sys-display-medium, 400 45px / 52px Roboto, sans-serif));
+  text-align: center;
+  caret-color: var(--time-picker-time-field-focus-outline-color, var(--mat-sys-primary, #6750a4));
+  outline: none;
+  transition: background-color 150ms linear, box-shadow 150ms linear;
+
+  &:focus {
+    background: var(--time-picker-time-field-focus-container-color, var(--mat-sys-primary-container, #eaddff));
+    color: var(--time-picker-time-field-focus-label-color, var(--mat-sys-on-primary-container, #4f378b));
+    box-shadow: inset 0 0 0 2px var(--time-picker-time-field-focus-outline-color, var(--mat-sys-primary, #6750a4));
+  }
+}
+
+.time-picker-supporting-text {
+  margin-top: 7px;
+  font: var(--time-picker-supporting-text-font, var(--mat-sys-body-small, 400 12px / 16px Roboto, sans-serif));
+  letter-spacing: var(--mat-sys-body-small-tracking, 0.4px);
+  color: var(--time-picker-supporting-text-color, var(--mat-sys-on-surface-variant, #49454f));
+}
+
+.time-picker-field.invalid {
+  .time-picker-field-input {
+    box-shadow: inset 0 0 0 2px var(--time-picker-error-color, var(--mat-sys-error, #b3261e));
+  }
+
+  .time-picker-supporting-text {
+    color: var(--time-picker-error-color, var(--mat-sys-error, #b3261e));
+  }
+}
+
+.time-picker-error {
+  margin-top: 8px;
+  font: var(--time-picker-supporting-text-font, var(--mat-sys-body-small, 400 12px / 16px Roboto, sans-serif));
+  color: var(--time-picker-error-color, var(--mat-sys-error, #b3261e));
+  text-align: center;
+}
+
+// ------------------------------------------------------------------ actions
+
+.time-picker-actions {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-top: 24px;
+}
+
+.time-picker-panel-input .time-picker-actions,
+:host(.time-picker-panel-input) .time-picker-actions {
+  margin-top: 20px;
+}
+
+.time-picker-actions-spacer {
+  flex: 1;
+}
+
+.time-picker-mode-toggle {
+  margin-inline-start: -8px;
+  color: var(--time-picker-mode-toggle-color, var(--mat-sys-on-surface-variant, #49454f));
+}

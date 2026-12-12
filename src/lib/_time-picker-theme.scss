@@ -1,0 +1,75 @@
+@use 'sass:map';
+@use 'sass:list';
+@use 'sass:meta';
+
+/// Tokens of @softwarity/timepicker. Each one defaults to the Material 3 system token in brackets,
+/// so a `mat.theme()` is enough; override only what should differ.
+$tokens: (
+  // Container
+  container-color: null,                                 // surface-container-high
+  container-shape: null,                                 // corner-extra-large (28px)
+  container-elevation-shadow: null,                      // level3
+  headline-color: null,                                  // on-surface-variant
+  headline-font: null,                                   // label-medium
+  focus-indicator-color: null,                           // secondary
+  mode-toggle-color: null,                               // on-surface-variant
+  error-color: null,                                     // error
+  // Hour and minute selectors (dial mode)
+  time-selector-container-shape: null,                   // corner-small (8px)
+  time-selector-label-font: null,                        // display-large
+  time-selector-selected-container-color: null,          // primary-container
+  time-selector-selected-label-color: null,              // on-primary-container
+  time-selector-unselected-container-color: null,        // surface-container-highest
+  time-selector-unselected-label-color: null,            // on-surface
+  separator-color: null,                                 // on-surface
+  // AM / PM
+  period-selector-container-shape: null,                 // corner-small (8px)
+  period-selector-outline-color: null,                   // outline
+  period-selector-label-font: null,                      // title-medium
+  period-selector-selected-container-color: null,        // tertiary-container
+  period-selector-selected-label-color: null,            // on-tertiary-container
+  period-selector-unselected-label-color: null,          // on-surface-variant
+  // Clock dial
+  clock-dial-size: null,                                 // 256px
+  clock-dial-color: null,                                // surface-container-highest
+  clock-dial-label-font: null,                           // body-large
+  clock-dial-inner-label-font: null,                     // body-medium (inner ring, 24h)
+  clock-dial-label-color: null,                          // on-surface
+  clock-dial-selected-label-color: null,                 // on-primary
+  clock-dial-selector-color: null,                       // primary (handle, track, center)
+  clock-dial-selector-track-width: null,                 // 2px
+  // Text fields (input mode)
+  time-field-container-shape: null,                      // corner-small (8px)
+  time-field-container-color: null,                      // surface-container-highest
+  time-field-label-color: null,                          // on-surface
+  time-field-label-font: null,                           // display-medium
+  time-field-focus-container-color: null,                // primary-container
+  time-field-focus-label-color: null,                    // on-primary-container
+  time-field-focus-outline-color: null,                  // primary
+  supporting-text-color: null,                           // on-surface-variant
+  supporting-text-font: null,                            // body-small
+);
+
+/// Overrides time picker tokens, as `mat.*-overrides()` do for Material components.
+///
+/// @param {Map} $overrides - tokens to change, by name (see `$tokens`).
+///
+/// @example
+///   @use '@softwarity/timepicker/time-picker-theme' as time-picker;
+///
+///   :root {
+///     @include time-picker.overrides((
+///       clock-dial-selector-color: #006a6a,
+///       container-shape: 16px,
+///     ));
+///   }
+@mixin overrides($overrides: ()) {
+  @each $name, $value in $overrides {
+    @if not map.has-key($tokens, $name) {
+      @error 'time-picker: unknown token `#{$name}`. Known tokens: #{map.keys($tokens)}';
+    }
+    @if $value != null {
+      --time-picker-#{$name}: #{$value};
+    }
+  }
+}

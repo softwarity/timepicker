@@ -1,0 +1,14 @@
+# Release Notes
+
+## NEXT RELEASE
+
+### Features
+
+- **Material Design 3 time picker**, used like `mat-timepicker`: `input[timePicker]`, `time-picker-toggle`, `time-picker`.
+  - **Clock dial**: drag or tap the handle, hours then minutes; two rings in 24-hour format; minutes between labels marked on the handle.
+  - **Keyboard input** mode, switchable with the dial.
+  - **Vertical and horizontal** layouts; popup right below the field, or centered dialog (`modal`).
+  - **Forms**: `ControlValueAccessor` and validator (`timePickerParse`, `timePickerMin`, `timePickerMax`), `matInput` support, lenient parsing of typed times.
+  - **Bounds and step**: `timePickerMin` / `timePickerMax`, `interval`.
+  - **Localization**: 12 / 24 hours from the locale, texts from `TimePickerIntl`, app-wide defaults with `provideTimePickerOptions()`.
+  - **Theme tokens**: every color, font and size, falling back to the Material 3 system tokens; `overrides()` SCSS mixin.

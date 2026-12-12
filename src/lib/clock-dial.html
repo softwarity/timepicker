@@ -1,0 +1,56 @@
+<svg #svg
+  class="time-picker-clock-dial-face"
+  [attr.viewBox]="'0 0 ' + size + ' ' + size"
+  role="slider"
+  tabindex="0"
+  [attr.aria-label]="ariaLabel()"
+  [attr.aria-valuenow]="ariaValueNow()"
+  [attr.aria-valuetext]="ariaValueText()"
+  [attr.aria-valuemin]="0"
+  [attr.aria-valuemax]="view() === 'hours' ? 23 : 59"
+  [attr.data-view]="view()"
+  (pointerdown)="onPointerDown($event)"
+  (pointermove)="onPointerMove($event)"
+  (pointerup)="onPointerUp($event)"
+  (pointercancel)="onPointerCancel()"
+  (lostpointercapture)="onPointerCancel()"
+  (keydown)="onKeydown($event)">
+
+  <defs>
+    <clipPath [attr.id]="clipId">
+      <circle [attr.cx]="handle().x" [attr.cy]="handle().y" [attr.r]="handleRadius" />
+    </clipPath>
+  </defs>
+
+  <circle class="dial-background" [attr.cx]="center" [attr.cy]="center" [attr.r]="center" />
+
+  <!-- Hand: track, center, handle -->
+  <g class="dial-hand" aria-hidden="true">
+    <line class="dial-track" [attr.x1]="center" [attr.y1]="center" [attr.x2]="handle().x" [attr.y2]="handle().y" />
+    <circle class="dial-center" [attr.cx]="center" [attr.cy]="center" [attr.r]="centerDotRadius" />
+    <circle class="dial-handle" [attr.cx]="handle().x" [attr.cy]="handle().y" [attr.r]="handleRadius" />
+  </g>
+
+  <!-- Labels, once in the surface color, once in the color of the handle, clipped to it -->
+  @for (onHandle of layers; track onHandle) {
+    <g class="dial-labels" [class.on-handle]="onHandle" [attr.clip-path]="onHandle ? 'url(#' + clipId + ')' : null" aria-hidden="true">
+      <g class="dial-label-set" [class.active]="view() === 'hours'">
+        @for (label of hourLabels(); track label.text) {
+          <text [attr.x]="label.x" [attr.y]="label.y" [class.disabled]="label.disabled">{{ label.text }}</text>
+        }
+        @for (label of innerHourLabels(); track label.text) {
+          <text class="inner" [attr.x]="label.x" [attr.y]="label.y" [class.disabled]="label.disabled">{{ label.text }}</text>
+        }
+      </g>
+      <g class="dial-label-set" [class.active]="view() === 'minutes'">
+        @for (label of minuteLabels(); track label.text) {
+          <text [attr.x]="label.x" [attr.y]="label.y" [class.disabled]="label.disabled">{{ label.text }}</text>
+        }
+      </g>
+    </g>
+  }
+
+  @if (showHandleDot()) {
+    <circle class="dial-handle-dot" [attr.cx]="handle().x" [attr.cy]="handle().y" r="2" aria-hidden="true" />
+  }
+</svg>

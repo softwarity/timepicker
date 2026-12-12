@@ -1,0 +1,103 @@
+<div class="time-picker-headline" [id]="headlineId">{{ headlineText() }}</div>
+
+@if (mode() === 'dial') {
+  <div class="time-picker-body">
+    <div class="time-picker-display">
+      <div class="time-picker-selectors">
+        <button type="button" class="time-picker-selector"
+          [class.selected]="view() === 'hours'"
+          [attr.aria-pressed]="view() === 'hours'"
+          [attr.aria-label]="texts().hour + ' ' + hourText()"
+          (click)="selectView('hours')">{{ hourText() }}</button>
+        <span class="time-picker-separator" aria-hidden="true">:</span>
+        <button type="button" class="time-picker-selector"
+          [class.selected]="view() === 'minutes'"
+          [attr.aria-pressed]="view() === 'minutes'"
+          [attr.aria-label]="texts().minute + ' ' + minuteText()"
+          (click)="selectView('minutes')">{{ minuteText() }}</button>
+      </div>
+      @if (!is24h()) {
+        <ng-container *ngTemplateOutlet="periodSelector" />
+      }
+    </div>
+
+    <time-picker-clock-dial
+      [time]="time()"
+      [view]="view()"
+      [format]="format()"
+      [min]="min()"
+      [max]="max()"
+      [step]="step()"
+      [periodLabels]="periodLabels()"
+      [hourLabel]="texts().hour"
+      [minuteLabel]="texts().minute"
+      (timeChange)="onDialChange($event)"
+      (hourPicked)="onHourPicked()" />
+  </div>
+} @else {
+  <div class="time-picker-inputs">
+    <label class="time-picker-field" [class.invalid]="hourInvalid()">
+      <input #hourInput class="time-picker-field-input" type="text" inputmode="numeric" autocomplete="off"
+        maxlength="2"
+        [value]="hourField()"
+        [attr.aria-invalid]="hourInvalid()"
+        (input)="onFieldInput('hour', $event)"
+        (keydown)="onFieldKeydown('hour', $event)"
+        (blur)="onFieldBlur('hour')" />
+      <span class="time-picker-supporting-text">{{ texts().hour }}</span>
+    </label>
+    <span class="time-picker-separator" aria-hidden="true">:</span>
+    <label class="time-picker-field" [class.invalid]="minuteInvalid()">
+      <input #minuteInput class="time-picker-field-input" type="text" inputmode="numeric" autocomplete="off"
+        maxlength="2"
+        [value]="minuteField()"
+        [attr.aria-invalid]="minuteInvalid()"
+        (input)="onFieldInput('minute', $event)"
+        (keydown)="onFieldKeydown('minute', $event)"
+        (blur)="onFieldBlur('minute')" />
+      <span class="time-picker-supporting-text">{{ texts().minute }}</span>
+    </label>
+    @if (!is24h()) {
+      <ng-container *ngTemplateOutlet="periodSelector" />
+    }
+  </div>
+  @if (hourInvalid() || minuteInvalid()) {
+    <div class="time-picker-error" role="alert">{{ texts().invalidTime }}</div>
+  }
+}
+
+<div class="time-picker-actions">
+  @if (!hideModeToggle()) {
+    <button matIconButton type="button" class="time-picker-mode-toggle"
+      [attr.aria-label]="mode() === 'dial' ? texts().switchToInput : texts().switchToDial"
+      (click)="toggleMode()">
+      @if (mode() === 'dial') {
+        <svg viewBox="0 0 24 24" width="24" height="24" aria-hidden="true" focusable="false">
+          <path fill="currentColor" d="M4 19q-.825 0-1.412-.587Q2 17.825 2 17V7q0-.825.588-1.412Q3.175 5 4 5h16q.825 0 1.413.588Q22 6.175 22 7v10q0 .825-.587 1.413Q20.825 19 20 19Zm0-2h16V7H4v10Zm4-1h8v-2H8Zm-3-3h2v-2H5Zm3 0h2v-2H8Zm3 0h2v-2h-2Zm3 0h2v-2h-2Zm3 0h2v-2h-2ZM5 10h2V8H5Zm3 0h2V8H8Zm3 0h2V8h-2Zm3 0h2V8h-2Zm3 0h2V8h-2ZM4 17V7v10Z"/>
+        </svg>
+      } @else {
+        <svg viewBox="0 0 24 24" width="24" height="24" aria-hidden="true" focusable="false">
+          <path fill="currentColor" d="m15.3 16.7 1.4-1.4-3.7-3.7V7h-2v5.4ZM12 22q-2.075 0-3.9-.788-1.825-.787-3.175-2.137-1.35-1.35-2.137-3.175Q2 14.075 2 12t.788-3.9q.787-1.825 2.137-3.175 1.35-1.35 3.175-2.138Q9.925 2 12 2t3.9.787q1.825.788 3.175 2.138 1.35 1.35 2.137 3.175Q22 9.925 22 12t-.788 3.9q-.787 1.825-2.137 3.175-1.35 1.35-3.175 2.137Q14.075 22 12 22Zm0-10Zm0 8q3.325 0 5.663-2.337Q20 15.325 20 12t-2.337-5.663Q15.325 4 12 4T6.338 6.337Q4 8.675 4 12t2.338 5.663Q8.675 20 12 20Z"/>
+        </svg>
+      }
+    </button>
+  }
+  <span class="time-picker-actions-spacer"></span>
+  <button matButton type="button" class="time-picker-cancel" (click)="cancel()">{{ texts().cancel }}</button>
+  <button matButton type="button" class="time-picker-ok" [disabled]="outOfRange()" (click)="confirm()">{{ texts().ok }}</button>
+</div>
+
+<ng-template #periodSelector>
+  <div class="time-picker-period" role="group" [attr.aria-label]="texts().period">
+    <button type="button" class="time-picker-period-button"
+      [class.selected]="period() === 'am'"
+      [attr.aria-pressed]="period() === 'am'"
+      [disabled]="!periodAvailable().am"
+      (click)="setPeriod('am')">{{ periodLabels().am }}</button>
+    <button type="button" class="time-picker-period-button"
+      [class.selected]="period() === 'pm'"
+      [attr.aria-pressed]="period() === 'pm'"
+      [disabled]="!periodAvailable().pm"
+      (click)="setPeriod('pm')">{{ periodLabels().pm }}</button>
+  </div>
+</ng-template>

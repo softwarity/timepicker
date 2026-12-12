@@ -1,0 +1,369 @@
+import {
+  ChangeDetectionStrategy,
+  Component,
+  ElementRef,
+  Injector,
+  LOCALE_ID,
+  OnDestroy,
+  TemplateRef,
+  ViewContainerRef,
+  booleanAttribute,
+  computed,
+  inject,
+  input,
+  output,
+  signal,
+  viewChild,
+} from '@angular/core';
+import { toSignal } from '@angular/core/rxjs-interop';
+import { Directionality } from '@angular/cdk/bidi';
+import {
+  OverlayRef,
+  createFlexibleConnectedPositionStrategy,
+  createGlobalPositionStrategy,
+  createOverlayRef,
+  createRepositionScrollStrategy,
+  createBlockScrollStrategy,
+} from '@angular/cdk/overlay';
+import { TemplatePortal } from '@angular/cdk/portal';
+import { _getEventTarget, _getFocusedElementPierceShadowDom } from '@angular/cdk/platform';
+import { MAT_DATE_LOCALE } from '@angular/material/core';
+import { Subscription, map, startWith } from 'rxjs';
+import { TimePickerIntl } from './time-picker-intl';
+import { TIME_PICKER_DEFAULT_OPTIONS } from './time-picker-options';
+import { TimePickerPanel, TimePickerPanelTexts } from './time-picker-panel';
+import {
+  PeriodLabels,
+  TimePickerFormat,
+  TimePickerMode,
+  TimePickerOrientation,
+  TimeValue,
+  clampTime,
+  localeFormat,
+  localePeriodLabels,
+  parseInterval,
+} from './time-utils';
+
+/** Event emitted when the user confirms a time. */
+export interface TimePickerSelected<D> {
+  value: D;
+  source: TimePicker<D>;
+}
+
+/** What the picker needs from the input it is attached to. */
+export interface TimePickerConnectedInput<D> {
+  /** Current value of the input, as a time of day. */
+  getTime(): TimeValue | null;
+  getMinTime(): TimeValue | null;
+  getMaxTime(): TimeValue | null;
+  /** Element the popup is placed against. */
+  getOverlayOrigin(): ElementRef<HTMLElement>;
+  /** Id of the label of the form field, if any. */
+  getLabelId(): string | null;
+  /** The picker confirmed a time. Returns the value written in the input. */
+  timePickerValueAssigned(time: TimeValue): D;
+  focus(): void;
+  disabled(): boolean;
+}
+
+let nextId = 0;
+
+/**
+ * A Material Design 3 time picker: a clock dial and a keyboard input, in a popup or a dialog.
+ * Connect it to an input with `[timePicker]` and open it with a `time-picker-toggle`,
+ * the way `mat-timepicker` is used.
+ *
+ * ```html
+ * <mat-form-field>
+ *   <mat-label>Meeting</mat-label>
+ *   <input matInput [timePicker]="picker" [(value)]="time">
+ *   <time-picker-toggle matIconSuffix [for]="picker" />
+ *   <time-picker #picker />
+ * </mat-form-field>
+ * ```
+ */
+@Component({
+  selector: 'time-picker',
+  exportAs: 'timePicker',
+  imports: [TimePickerPanel],
+  changeDetection: ChangeDetectionStrategy.OnPush,
+  host: { 'style': 'display: none' },
+  template: `
+    <ng-template #panelTemplate>
+      <time-picker-panel
+        [class]="panelClass()"
+        [panelId]="panelId"
+        [initialTime]="initialTime()"
+        [format]="resolvedFormat()"
+        [initialMode]="mode()"
+        [orientation]="resolvedOrientation()"
+        [min]="openMin()"
+        [max]="openMax()"
+        [step]="minuteStep()"
+        [autoSwitchToMinutes]="autoSwitchToMinutes()"
+        [hideModeToggle]="hideModeToggle()"
+        [headline]="headline()"
+        [ariaLabel]="ariaLabel()"
+        [ariaLabelledby]="resolvedAriaLabelledby()"
+        [periodLabels]="periodLabels()"
+        [texts]="texts()"
+        (confirmed)="confirm($event)"
+        (cancelled)="close()"
+        (layoutChanged)="updatePosition()" />
+    </ng-template>
+  `,
+})
+export class TimePicker<D> implements OnDestroy {
+  private readonly defaults = inject(TIME_PICKER_DEFAULT_OPTIONS, { optional: true }) ?? {};
+  private readonly intl = inject(TimePickerIntl);
+  private readonly injector = inject(Injector);
+  private readonly viewContainerRef = inject(ViewContainerRef);
+  private readonly dir = inject(Directionality, { optional: true });
+  private readonly locale = inject(MAT_DATE_LOCALE, { optional: true }) ?? inject(LOCALE_ID);
+
+  /** `12h` (with AM/PM), `24h`, or `auto` to follow the locale. */
+  readonly format = input<TimePickerFormat | 'auto'>(this.defaults.format ?? 'auto');
+  /** Mode the picker opens in: the clock `dial`, or the keyboard `input`. */
+  readonly mode = input<TimePickerMode>(this.defaults.mode ?? 'dial');
+  /** `vertical`, `horizontal` (dial beside the time), or `auto`: horizontal on a short landscape screen. */
+  readonly orientation = input<TimePickerOrientation | 'auto'>(this.defaults.orientation ?? 'auto');
+  /** Open as a centered dialog over a scrim instead of a popup below the field. */
+  readonly modal = input(this.defaults.modal ?? false, { transform: booleanAttribute });
+  /** Minute step, written as `mat-timepicker` writes its interval: `15m`, `1h`, `30 min` or seconds. */
+  readonly interval = input<number | string | null>(this.defaults.interval ?? null);
+  /** Move on to the minutes once an hour is picked on the dial. */
+  readonly autoSwitchToMinutes = input(this.defaults.autoSwitchToMinutes ?? true, { transform: booleanAttribute });
+  /** Hide the button that switches between the dial and the keyboard input. */
+  readonly hideModeToggle = input(this.defaults.hideModeToggle ?? false, { transform: booleanAttribute });
+  /** Replaces the headline (`Select time` / `Enter time`). */
+  readonly headline = input<string | null>(null);
+  /** Accessible label of the panel. */
+  readonly ariaLabel = input<string | null>(null, { alias: 'aria-label' });
+  /** Id of the element labelling the panel; defaults to the label of the form field. */
+  readonly ariaLabelledby = input<string | null>(null, { alias: 'aria-labelledby' });
+  /** Classes added to the panel. */
+  readonly panelClass = input<string | string[] | undefined>(undefined);
+
+  /** Emits when the user confirms a time with OK. */
+  readonly selected = output<TimePickerSelected<D>>();
+  /** Emits when the picker opens. */
+  readonly opened = output<void>();
+  /** Emits when the picker closes, confirmed or not. */
+  readonly closed = output<void>();
+
+  /** Unique id of the panel. */
+  readonly panelId = `time-picker-panel-${nextId++}`;
+
+  private readonly openState = signal(false);
+  /** Whether the picker is open. */
+  readonly isOpen = this.openState.asReadonly();
+
+  private readonly connectedInput = signal<TimePickerConnectedInput<D> | null>(null);
+  /** Whether the picker cannot open, because its input is disabled. */
+  readonly disabled = computed(() => !!this.connectedInput()?.disabled());
+
+  private readonly panelTemplate = viewChild.required<TemplateRef<unknown>>('panelTemplate');
+  private overlayRef: OverlayRef | null = null;
+  private portal: TemplatePortal | null = null;
+  private overlaySubscriptions = new Subscription();
+
+  /** State captured when the picker opens. */
+  protected readonly initialTime = signal<TimeValue>({ hours: 0, minutes: 0 });
+  protected readonly openMin = signal<TimeValue | null>(null);
+  protected readonly openMax = signal<TimeValue | null>(null);
+  protected readonly resolvedOrientation = signal<TimePickerOrientation>('vertical');
+
+  /** Hour cycle in use, once `auto` is resolved against the locale. */
+  readonly resolvedFormat = computed<TimePickerFormat>(() => {
+    const format = this.format();
+    return format === 'auto' ? localeFormat(this.localeString()) : format;
+  });
+
+  protected readonly minuteStep = computed(() => parseInterval(this.interval()));
+
+  private readonly intlChanges = toSignal(this.intl.changes.pipe(startWith(null), map(() => ({}))), { requireSync: true });
+
+  /** AM / PM labels: from the intl service, else from the locale. */
+  readonly periodLabels = computed<PeriodLabels>(() => {
+    this.intlChanges();
+    const fromLocale = localePeriodLabels(this.localeString());
+    return { am: this.intl.am ?? fromLocale.am, pm: this.intl.pm ?? fromLocale.pm };
+  });
+
+  protected readonly texts = computed<TimePickerPanelTexts>(() => {
+    this.intlChanges();
+    const i = this.intl;
+    return {
+      selectTime: i.selectTime,
+      enterTime: i.enterTime,
+      cancel: i.cancel,
+      ok: i.ok,
+      hour: i.hour,
+      minute: i.minute,
+      period: i.period,
+      switchToInput: i.switchToInput,
+      switchToDial: i.switchToDial,
+      invalidTime: i.invalidTime,
+    };
+  });
+
+  protected readonly resolvedAriaLabelledby = computed(() => {
+    if (this.ariaLabel()) {
+      return null;
+    }
+    return this.ariaLabelledby() || this.connectedInput()?.getLabelId() || null;
+  });
+
+  /** Opens the picker. */
+  open(): void {
+    const connected = this.connectedInput();
+    if (!connected) {
+      throw new Error('time-picker: no input is connected. Bind one with <input [timePicker]="picker">.');
+    }
+    if (this.openState() || connected.disabled()) {
+      return;
+    }
+    const min = connected.getMinTime();
+    const max = connected.getMaxTime();
+    const now = new Date();
+    const start = connected.getTime() ?? { hours: now.getHours(), minutes: now.getMinutes() };
+    this.initialTime.set(clampTime(start, min, max, this.minuteStep()));
+    this.openMin.set(min);
+    this.openMax.set(max);
+    this.resolvedOrientation.set(this.computeOrientation());
+
+    const overlayRef = this.createOverlay(connected);
+    this.portal ??= new TemplatePortal(this.panelTemplate(), this.viewContainerRef);
+    overlayRef.attach(this.portal);
+    this.openState.set(true);
+    this.opened.emit();
+  }
+
+  /** Closes the picker without changing the value. */
+  close(): void {
+    if (!this.openState()) {
+      return;
+    }
+    const overlayHost = this.overlayRef?.overlayElement;
+    const focused = _getFocusedElementPierceShadowDom();
+    const hadFocus = !focused || !!(overlayHost && overlayHost.contains(focused));
+    this.disposeOverlay();
+    this.openState.set(false);
+    if (hadFocus) {
+      this.connectedInput()?.focus();
+    }
+    this.closed.emit();
+  }
+
+  /** Connects an input to the picker. Called by `input[timePicker]`. */
+  registerInput(connected: TimePickerConnectedInput<D>): void {
+    const current = this.connectedInput();
+    if (current && current !== connected && (typeof ngDevMode === 'undefined' || ngDevMode)) {
+      console.warn('time-picker: the picker is already connected to another input.');
+    }
+    this.connectedInput.set(connected);
+  }
+
+  /** Element hosting the opened panel, if any. */
+  getOverlayHost(): HTMLElement | null {
+    return this.overlayRef?.hostElement ?? null;
+  }
+
+  protected updatePosition(): void {
+    this.overlayRef?.updatePosition();
+  }
+
+  protected confirm(time: TimeValue): void {
+    const connected = this.connectedInput();
+    if (connected) {
+      const value = connected.timePickerValueAssigned(time);
+      this.selected.emit({ value, source: this });
+    }
+    this.close();
+  }
+
+  ngOnDestroy(): void {
+    this.disposeOverlay();
+    this.portal = null;
+  }
+
+  private localeString(): string | undefined {
+    const locale = this.locale as unknown;
+    if (typeof locale === 'string') {
+      return locale;
+    }
+    // Some date adapters use locale objects (date-fns, Luxon): read their code.
+    const code = (locale as { code?: string; locale?: string } | null)?.code ?? (locale as { locale?: string } | null)?.locale;
+    return typeof code === 'string' ? code : undefined;
+  }
+
+  private computeOrientation(): TimePickerOrientation {
+    const orientation = this.orientation();
+    if (orientation !== 'auto') {
+      return orientation;
+    }
+    if (typeof window === 'undefined') {
+      return 'vertical';
+    }
+    // The vertical dial needs about 560px of height; a landscape phone has less.
+    return window.innerHeight < 600 && window.innerWidth > window.innerHeight ? 'horizontal' : 'vertical';
+  }
+
+  private createOverlay(connected: TimePickerConnectedInput<D>): OverlayRef {
+    this.disposeOverlay();
+    const modal = this.modal();
+    const positionStrategy = modal
+      ? createGlobalPositionStrategy(this.injector).centerHorizontally().centerVertically()
+      : createFlexibleConnectedPositionStrategy(this.injector, connected.getOverlayOrigin())
+          .withFlexibleDimensions(false)
+          .withPush(false)
+          .withViewportMargin(8)
+          .withTransformOriginOn('.time-picker-panel')
+          // Right below the field, aligned on its start edge; above it when there is no room below.
+          .withPositions([
+            { originX: 'start', originY: 'bottom', overlayX: 'start', overlayY: 'top' },
+            { originX: 'start', originY: 'top', overlayX: 'start', overlayY: 'bottom', panelClass: 'time-picker-above' },
+            { originX: 'end', originY: 'bottom', overlayX: 'end', overlayY: 'top' },
+            { originX: 'end', originY: 'top', overlayX: 'end', overlayY: 'bottom', panelClass: 'time-picker-above' },
+          ]);
+
+    const overlayRef = createOverlayRef(this.injector, {
+      positionStrategy,
+      scrollStrategy: modal ? createBlockScrollStrategy(this.injector) : createRepositionScrollStrategy(this.injector),
+      direction: this.dir?.value ?? 'ltr',
+      hasBackdrop: modal,
+      backdropClass: modal ? ['cdk-overlay-dark-backdrop', 'time-picker-backdrop'] : undefined,
+      panelClass: 'time-picker-overlay-pane',
+    });
+
+    this.overlaySubscriptions = new Subscription();
+    this.overlaySubscriptions.add(overlayRef.detachments().subscribe(() => this.close()));
+    this.overlaySubscriptions.add(overlayRef.backdropClick().subscribe(() => this.close()));
+    this.overlaySubscriptions.add(overlayRef.keydownEvents().subscribe(event => {
+      if (event.key === 'Escape' && !event.altKey && !event.ctrlKey && !event.metaKey && !event.shiftKey) {
+        event.preventDefault();
+        this.close();
+      }
+    }));
+    if (!modal) {
+      this.overlaySubscriptions.add(overlayRef.outsidePointerEvents().subscribe(event => {
+        const target = _getEventTarget(event) as Node | null;
+        const origin = connected.getOverlayOrigin().nativeElement;
+        if (target && target !== origin && !origin.contains(target)) {
+          this.close();
+        }
+      }));
+    }
+    this.overlayRef = overlayRef;
+    return overlayRef;
+  }
+
+  private disposeOverlay(): void {
+    this.overlaySubscriptions.unsubscribe();
+    if (this.overlayRef) {
+      const ref = this.overlayRef;
+      this.overlayRef = null;
+      ref.dispose();
+    }
+  }
+}
