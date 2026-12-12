@@ -2,6 +2,10 @@
 
 ## NEXT RELEASE
 
+---
+
+## 1.0.1
+
 ### Features
 
 - **Field edited by segments**, like `<input type="time">`: the hours, the minutes and AM/PM are reached with Tab or ← →, and changed with ↑ ↓ (by the interval, inside the bounds); the `:` cannot be erased. Free typing stays on touch screens.
