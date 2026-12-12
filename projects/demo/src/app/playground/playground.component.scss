@@ -68,6 +68,7 @@ interactive-code.inline-code {
 
 .preview-wrapper {
   margin: 1rem 0;
+  min-width: 0;
   background: var(--mat-sys-surface-container);
   color: var(--mat-sys-on-surface);
   border-radius: 8px;
@@ -80,7 +81,7 @@ interactive-code.inline-code {
     gap: 1.5rem;
 
     mat-form-field {
-      width: 280px;
+      width: min(280px, 100%);
     }
   }
 }
@@ -117,7 +118,7 @@ interactive-code.inline-code {
   gap: 1.5rem;
 
   mat-form-field {
-    width: 280px;
+    width: min(280px, 100%);
   }
 
   .result-display {

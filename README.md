@@ -86,7 +86,7 @@ Values are dates: only their time of day changes. With `matInput`, bind with `ng
 | `format` | `'12h' \| '24h' \| 'auto'` | `'auto'` | Hour cycle; `auto` follows the locale |
 | `mode` | `'dial' \| 'input'` | `'dial'` | Mode the picker opens in |
 | `orientation` | `'vertical' \| 'horizontal' \| 'auto'` | `'auto'` | `auto`: horizontal on a short landscape screen |
-| `modal` | `boolean` | `false` | Centered dialog over a scrim instead of a popup |
+| `modal` | `boolean` | `false` | Centered dialog over a scrim instead of a popup. A popup that fits neither below nor above the field opens as a dialog anyway |
 | `interval` | `number \| string` | 1 minute | Minute step: `15m`, `1h`, `30 min` or seconds |
 | `autoSwitchToMinutes` | `boolean` | `true` | Go to the minutes once an hour is picked |
 | `hideModeToggle` | `boolean` | `false` | Hide the dial / keyboard switch |

@@ -309,22 +309,38 @@ export class TimePicker<D> implements OnDestroy {
     return window.innerHeight < 600 && window.innerWidth > window.innerHeight ? 'horizontal' : 'vertical';
   }
 
+  /** Size of the panel about to open, from the M3 measures, to place it before it renders. */
+  private panelSize(): { width: number; height: number } {
+    if (this.mode() === 'input') {
+      return { width: 328, height: 250 };
+    }
+    return this.resolvedOrientation() === 'horizontal' ? { width: 572, height: 404 } : { width: 328, height: 524 };
+  }
+
   private createOverlay(connected: TimePickerConnectedInput<D>): OverlayRef {
     this.disposeOverlay();
-    const modal = this.modal();
+    const margin = 8;
+    const origin = connected.getOverlayOrigin().nativeElement.getBoundingClientRect();
+    const viewportWidth = document.documentElement.clientWidth || window.innerWidth;
+    const viewportHeight = document.documentElement.clientHeight || window.innerHeight;
+    const size = this.panelSize();
+    // A popup that fits neither below nor above the field (or not across the screen) opens as a dialog.
+    const fitsVertically = Math.max(viewportHeight - origin.bottom, origin.top) - margin >= size.height;
+    const fitsHorizontally = viewportWidth - 2 * margin >= size.width;
+    const modal = this.modal() || !fitsVertically || !fitsHorizontally;
+    // Aligned on the start of the field, shifted left just enough to stay on screen.
+    const offsetX = Math.min(0, viewportWidth - margin - (origin.left + size.width));
     const positionStrategy = modal
       ? createGlobalPositionStrategy(this.injector).centerHorizontally().centerVertically()
       : createFlexibleConnectedPositionStrategy(this.injector, connected.getOverlayOrigin())
           .withFlexibleDimensions(false)
           .withPush(false)
-          .withViewportMargin(8)
+          .withViewportMargin(margin)
           .withTransformOriginOn('.time-picker-panel')
-          // Right below the field, aligned on its start edge; above it when there is no room below.
+          // Right below the field; above it when there is no room below.
           .withPositions([
-            { originX: 'start', originY: 'bottom', overlayX: 'start', overlayY: 'top' },
-            { originX: 'start', originY: 'top', overlayX: 'start', overlayY: 'bottom', panelClass: 'time-picker-above' },
-            { originX: 'end', originY: 'bottom', overlayX: 'end', overlayY: 'top' },
-            { originX: 'end', originY: 'top', overlayX: 'end', overlayY: 'bottom', panelClass: 'time-picker-above' },
+            { originX: 'start', originY: 'bottom', overlayX: 'start', overlayY: 'top', offsetX },
+            { originX: 'start', originY: 'top', overlayX: 'start', overlayY: 'bottom', offsetX, panelClass: 'time-picker-above' },
           ]);
 
     const overlayRef = createOverlayRef(this.injector, {

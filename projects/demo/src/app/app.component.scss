@@ -1,6 +1,8 @@
 // Main Content
 .main-content {
   min-height: 100vh;
+  // Nothing may widen the page on a phone: a wider layout viewport misplaces overlays.
+  overflow-x: clip;
   padding: 24px;
   display: flex;
   justify-content: center;
@@ -58,7 +60,9 @@
 
 .nav-links {
   display: flex;
+  flex-wrap: wrap;
   gap: 12px;
+  min-width: 0;
 }
 
 .nav-button {
@@ -104,6 +108,7 @@
 
 // Central Card Container
 .card-container {
+  min-width: 0;
   background-color: var(--bg-primary);
   border: 1px solid var(--border-color);
   border-radius: 12px;
