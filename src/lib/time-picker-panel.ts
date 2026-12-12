@@ -85,6 +85,10 @@ export class TimePickerPanel {
   readonly initialTime = input<TimeValue>({ hours: 0, minutes: 0 });
   readonly format = input<TimePickerFormat>('12h');
   readonly initialMode = input<TimePickerMode>('dial');
+  /** Dial view to show, following the segment edited in the input. */
+  readonly activeView = input<TimePickerView | null>(null);
+  /** Whether the panel takes the focus when it is shown. */
+  readonly autoFocus = input(true);
   /** Mode the keyboard input switches back to; by default `scroll` when opened in it, else `dial`. */
   readonly homeMode = input<'dial' | 'scroll' | null>(null);
   readonly variant = input<TimePickerVariant>('baseline');
@@ -114,7 +118,7 @@ export class TimePickerPanel {
   /** The time being edited, committed on OK. */
   protected readonly time = linkedSignal(() => this.initialTime());
   protected readonly mode = linkedSignal(() => this.initialMode());
-  protected readonly view = signal<TimePickerView>('hours');
+  protected readonly view = linkedSignal<TimePickerView>(() => this.activeView() ?? 'hours');
 
   protected readonly is24h = computed(() => this.format() === '24h');
   protected readonly period = computed<TimePeriod>(() => periodOf(this.time().hours));
@@ -232,8 +236,8 @@ export class TimePickerPanel {
     effect(() => {
       const mode = this.mode();
       untracked(() => {
-        // Inline, the picker does not take the focus when the page shows it.
-        const focus = !(first && this.inline());
+        // Inline, or opened from the input, the picker does not take the focus when it is shown.
+        const focus = !(first && (this.inline() || !this.autoFocus()));
         first = false;
         if (mode === 'input') {
           this.hourField.set(this.hourText());
@@ -247,6 +251,20 @@ export class TimePickerPanel {
           }
           this.layoutChanged.emit();
         }, { injector: this.injector });
+      });
+    });
+
+    // The time typed in the input while the popup is open: the text fields show it too.
+    effect(() => {
+      this.initialTime();
+      untracked(() => {
+        const active = document.activeElement;
+        if (this.mode() === 'input' && !(active && this.host.nativeElement.contains(active))) {
+          this.setFieldText('hour', this.hourText());
+          this.setFieldText('minute', this.minuteText());
+          this.hourInvalid.set(false);
+          this.minuteInvalid.set(false);
+        }
       });
     });
   }
@@ -455,7 +473,8 @@ export class TimePickerPanel {
     }
   }
 
-  private focusInitial(): void {
+  /** Focuses the dial, the hour field or the hour wheel, unless the focus is already in the panel. */
+  focusInitial(): void {
     const active = document.activeElement;
     if (active && this.host.nativeElement.contains(active) && active.tagName !== 'BODY' && active !== this.host.nativeElement) {
       // Keep the focus where the user put it (the mode toggle, for instance).

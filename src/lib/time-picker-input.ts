@@ -27,11 +27,29 @@ import { DateAdapter, NativeDateAdapter } from '@angular/material/core';
 import { MAT_FORM_FIELD } from '@angular/material/form-field';
 import { MAT_INPUT_VALUE_ACCESSOR } from '@angular/material/input';
 import { TimePicker, TimePickerConnectedInput } from './time-picker';
-import { TimeValue, formatTime, parseTime, sameTime, toMinutes } from './time-utils';
+import { TimeValue, TimePickerView, clampTime, formatTime, parseTime, sameTime, toMinutes } from './time-utils';
+import {
+  EMPTY_SEGMENTS,
+  SegmentKind,
+  Segments,
+  isEmptySegments,
+  readSegments,
+  renderSegments,
+  segmentAt,
+  segmentKinds,
+  segmentsToTime,
+  stepSegment,
+  timeToSegments,
+  typeDigit,
+} from './time-segments';
 
 /**
  * Connects an `<input>` to a `time-picker`. Works with `ngModel`, reactive forms, `[(value)]`
  * and `matInput`, like `input[matTimepicker]`.
+ *
+ * With a mouse and a keyboard, the text is edited segment by segment, like `<input type="time">`:
+ * the hours, the minutes and AM/PM, reached with Tab or the arrows, changed with the up and down
+ * arrows; the separators are not editable. On touch screens the text is typed freely.
  *
  * Values are dates, handled by the application's `DateAdapter` (the native one if none is
  * provided): only their time of day changes; the date part of the current value is kept.
@@ -53,7 +71,9 @@ import { TimeValue, formatTime, parseTime, sameTime, toMinutes } from './time-ut
     '[attr.aria-controls]': 'timePicker().isOpen() ? timePicker().panelId : null',
     '[disabled]': 'disabled()',
     '(input)': 'handleInput($event)',
-    '(blur)': 'handleBlur()',
+    '(blur)': 'handleBlur($event)',
+    '(focus)': 'handleFocus($event)',
+    '(mouseup)': 'handleMouseup()',
     '(keydown)': 'handleKeydown($event)',
   },
 })
@@ -91,6 +111,12 @@ export class TimePickerInput<D> implements TimePickerConnectedInput<D>, ControlV
   private maxValid = true;
   private lastValidDate: D | null = null;
   private readonly cleanupClick: () => void;
+  /** Segment edited, and the digits typed in it so far. */
+  private activeSegment: SegmentKind | null = null;
+  private pendingDigits = '';
+  /** Segments on a mouse and keyboard; free typing on touch screens, where selecting parts of the text is unreliable. */
+  private readonly segmented =
+    !(typeof matchMedia === 'function' && matchMedia('(pointer: coarse)').matches);
   private closedSubscription?: OutputRefSubscription;
 
   constructor() {
@@ -208,6 +234,10 @@ export class TimePickerInput<D> implements TimePickerConnectedInput<D>, ControlV
     this.elementRef.nativeElement.focus();
   }
 
+  hasFocus(): boolean {
+    return _getFocusedElementPierceShadowDom() === this.elementRef.nativeElement;
+  }
+
   ngOnDestroy(): void {
     this.cleanupClick();
     this.closedSubscription?.unsubscribe();
@@ -216,8 +246,264 @@ export class TimePickerInput<D> implements TimePickerConnectedInput<D>, ControlV
   // ------------------------------------------------------------ host events
 
   protected handleInput(event: Event): void {
+    this.activeSegment = null;
+    this.pendingDigits = '';
     const text = (event.target as HTMLInputElement).value;
-    const time = parseTime(text, this.timePicker().periodLabels());
+    this.commitText(text, parseTime(text, this.timePicker().periodLabels()));
+  }
+
+  protected handleFocus(event: FocusEvent): void {
+    if (!this.segmented || !this.elementRef.nativeElement.value) {
+      return;
+    }
+    const kinds = segmentKinds(this.timePicker().resolvedFormat());
+    // Back from the field after this one (Shift+Tab): the last segment, as <input type="time"> does.
+    const from = event.relatedTarget as Node | null;
+    const backwards = !!from && !!(from.compareDocumentPosition(this.elementRef.nativeElement) & Node.DOCUMENT_POSITION_PRECEDING)
+      && !this.timePicker().getOverlayHost()?.contains(from);
+    this.selectSegment(backwards ? kinds[kinds.length - 1] : kinds[0]);
+  }
+
+  protected handleMouseup(): void {
+    const element = this.elementRef.nativeElement;
+    if (!this.segmented || !element.value || this.hasRangeSelected()) {
+      return;
+    }
+    const segments = this.currentSegments();
+    const { ranges } = this.render(segments);
+    this.selectSegment(segmentAt(ranges, element.selectionStart ?? 0));
+  }
+
+  protected handleBlur(event: FocusEvent): void {
+    this.activeSegment = null;
+    this.pendingDigits = '';
+    const value = this.value();
+    if (value && this.dateToTime(value)) {
+      this.formatValue(value);
+    }
+    const picker = this.timePicker();
+    if (picker.followsInput()) {
+      // Leaving for another field closes the popup; into the popup or the toggle, it stays open.
+      const next = event.relatedTarget as Node | null;
+      const inside = (element: Element | null) => !!next && !!element && element.contains(next);
+      if (next && !inside(picker.getOverlayHost()) && !inside(this.getOverlayOrigin().nativeElement)) {
+        picker.close();
+      }
+    }
+    if (!picker.isOpen()) {
+      this.onTouched?.();
+    }
+  }
+
+  protected handleKeydown(event: KeyboardEvent): void {
+    if (this.disabled()) {
+      return;
+    }
+    const picker = this.timePicker();
+    const arrow = event.key === 'ArrowDown' || event.key === 'ArrowUp';
+    if (event.altKey && arrow && !event.ctrlKey && !event.metaKey) {
+      event.preventDefault();
+      if (event.key === 'ArrowDown') {
+        picker.open();
+      } else {
+        picker.close();
+      }
+      return;
+    }
+    if (event.ctrlKey || event.metaKey || event.altKey || event.isComposing) {
+      return;
+    }
+    if (picker.isOpen() && event.key === 'Enter') {
+      event.preventDefault();
+      picker.close();
+      return;
+    }
+    if (!this.segmented) {
+      if (arrow && !event.shiftKey && !picker.isOpen()) {
+        event.preventDefault();
+        picker.open();
+      }
+      return;
+    }
+    this.handleSegmentKey(event);
+  }
+
+  // ------------------------------------------------------------ segments
+
+  private handleSegmentKey(event: KeyboardEvent): void {
+    const element = this.elementRef.nativeElement;
+    const picker = this.timePicker();
+    const format = picker.resolvedFormat();
+    const kinds = segmentKinds(format);
+    const empty = !element.value;
+    const segments = this.currentSegments();
+    const active = this.activeSegment ?? (empty ? kinds[0] : segmentAt(this.render(segments).ranges, element.selectionStart ?? 0));
+    const index = kinds.indexOf(active);
+    const key = event.key;
+
+    const move = (to: number) => {
+      event.preventDefault();
+      this.pendingDigits = '';
+      this.update(segments, kinds[Math.max(0, Math.min(kinds.length - 1, to))]);
+    };
+
+    switch (key) {
+      case 'Tab':
+        if (empty) {
+          return;
+        }
+        if (event.shiftKey ? index > 0 : index < kinds.length - 1) {
+          move(index + (event.shiftKey ? -1 : 1));
+        } else if (!event.shiftKey && picker.followsInput()) {
+          // After the last segment, into the open popup.
+          event.preventDefault();
+          picker.focusPanel();
+        }
+        return;
+      case 'ArrowLeft':
+      case 'ArrowRight':
+        if (!empty) {
+          move(index + (key === 'ArrowRight' ? 1 : -1));
+        }
+        return;
+      case 'Home':
+      case 'End':
+        if (!empty) {
+          move(key === 'Home' ? 0 : kinds.length - 1);
+        }
+        return;
+      case 'ArrowUp':
+      case 'ArrowDown': {
+        event.preventDefault();
+        this.pendingDigits = '';
+        const start = this.startTime();
+        if (empty) {
+          this.update(timeToSegments(start, format), kinds[0]);
+          return;
+        }
+        const delta = key === 'ArrowUp' ? 1 : -1;
+        this.update(stepSegment(segments, active, delta, format, picker.minuteStep(), this.minTime(), this.maxTime(), start), active);
+        return;
+      }
+      case 'Backspace':
+      case 'Delete': {
+        if (empty) {
+          return;
+        }
+        event.preventDefault();
+        if (this.pendingDigits || segments[active] !== null) {
+          this.pendingDigits = '';
+          this.update({ ...segments, [active]: null }, active);
+        } else if (key === 'Backspace' && index > 0) {
+          this.update(segments, kinds[index - 1]);
+        }
+        return;
+      }
+    }
+
+    if (key.length !== 1) {
+      return;
+    }
+    // Every other character is handled here: the text keeps its shape.
+    event.preventDefault();
+    if (/\d/.test(key)) {
+      if (active === 'period') {
+        return;
+      }
+      const typed = typeDigit(empty ? EMPTY_SEGMENTS : segments, active, this.pendingDigits, parseInt(key, 10), format);
+      this.pendingDigits = typed.pending;
+      this.update(typed.segments, typed.advance && index < kinds.length - 1 ? kinds[index + 1] : active);
+      return;
+    }
+    const period = format === '12h' ? this.periodFromKey(key) : null;
+    if (period) {
+      this.pendingDigits = '';
+      this.update({ ...(empty ? EMPTY_SEGMENTS : segments), period }, 'period');
+      return;
+    }
+    // A separator moves on to the next segment.
+    if (/[:hH.\s]/.test(key) && !empty && active !== 'period' && (segments[active] !== null || this.pendingDigits)) {
+      move(index + 1);
+    }
+  }
+
+  /** The segments of the text; text of another shape (pasted, typed on a touch screen) is read as a time. */
+  private currentSegments(): Segments {
+    const picker = this.timePicker();
+    const format = picker.resolvedFormat();
+    const text = this.elementRef.nativeElement.value;
+    const read = readSegments(text, format, picker.periodLabels());
+    if (read) {
+      return read;
+    }
+    const time = parseTime(text, picker.periodLabels()) ?? this.dateToTime(this.value());
+    return time ? timeToSegments(time, format) : EMPTY_SEGMENTS;
+  }
+
+  private render(segments: Segments) {
+    const picker = this.timePicker();
+    const pending = this.activeSegment && this.pendingDigits ? { kind: this.activeSegment, digits: this.pendingDigits } : null;
+    return renderSegments(segments, picker.resolvedFormat(), picker.periodLabels(), pending);
+  }
+
+  /** Writes the segments, selects the active one and updates the value. */
+  private update(segments: Segments, active: SegmentKind): void {
+    const element = this.elementRef.nativeElement;
+    this.activeSegment = active;
+    if (isEmptySegments(segments) && !this.pendingDigits) {
+      element.value = '';
+      this.activeSegment = null;
+      this.commitText('', null);
+      return;
+    }
+    const { text, ranges } = this.render(segments);
+    element.value = text;
+    const range = ranges.find(r => r.kind === active)!;
+    element.setSelectionRange(range.start, range.end);
+    this.commitText(text, segmentsToTime(segments, this.timePicker().resolvedFormat()), active);
+  }
+
+  private selectSegment(kind: SegmentKind): void {
+    this.pendingDigits = '';
+    const segments = this.currentSegments();
+    if (isEmptySegments(segments)) {
+      return;
+    }
+    this.update(segments, kind);
+  }
+
+  private hasRangeSelected(): boolean {
+    const element = this.elementRef.nativeElement;
+    const { ranges } = this.render(this.currentSegments());
+    const start = element.selectionStart ?? 0;
+    const end = element.selectionEnd ?? 0;
+    // A selection over more than one segment (drag, double click on the whole text) is kept.
+    return end - start > 0 && !ranges.some(r => r.start === start && r.end === end);
+  }
+
+  private periodFromKey(key: string): 'am' | 'pm' | null {
+    const lower = key.toLowerCase();
+    const { am, pm } = this.timePicker().periodLabels();
+    const amFirst = am.trim()[0]?.toLowerCase();
+    const pmFirst = pm.trim()[0]?.toLowerCase();
+    if (lower === 'a' || (lower === amFirst && amFirst !== pmFirst)) {
+      return 'am';
+    }
+    if (lower === 'p' || (lower === pmFirst && amFirst !== pmFirst)) {
+      return 'pm';
+    }
+    return null;
+  }
+
+  /** Where the arrows start in an empty field: the value, else now, inside the bounds and on the step. */
+  private startTime(): TimeValue {
+    const now = new Date();
+    const time = this.dateToTime(this.value()) ?? { hours: now.getHours(), minutes: now.getMinutes() };
+    return clampTime(time, this.minTime(), this.maxTime(), this.timePicker().minuteStep());
+  }
+
+  /** Updates the value from the text, and the open popup with it. */
+  private commitText(text: string, time: TimeValue | null, segment?: SegmentKind): void {
     if (!text.trim()) {
       this.assign(null, true);
     } else if (time) {
@@ -231,26 +517,8 @@ export class TimePickerInput<D> implements TimePickerConnectedInput<D>, ControlV
       this.assign(null, true);
       this.refreshValidity();
     }
-  }
-
-  protected handleBlur(): void {
-    const value = this.value();
-    if (value && this.dateToTime(value)) {
-      this.formatValue(value);
-    }
-    if (!this.timePicker().isOpen()) {
-      this.onTouched?.();
-    }
-  }
-
-  protected handleKeydown(event: KeyboardEvent): void {
-    if (this.timePicker().isOpen() || this.disabled()) {
-      return;
-    }
-    if ((event.key === 'ArrowDown' || event.key === 'ArrowUp') && !event.ctrlKey && !event.metaKey && !event.shiftKey) {
-      event.preventDefault();
-      this.timePicker().open();
-    }
+    const view: TimePickerView | null = segment === 'hour' ? 'hours' : segment === 'minute' ? 'minutes' : null;
+    this.timePicker().syncFromInput(time, view);
   }
 
   private readonly handleClick = (event: Event) => {
@@ -316,7 +584,4 @@ export class TimePickerInput<D> implements TimePickerConnectedInput<D>, ControlV
     return this.dateToTime(value as D);
   }
 
-  private hasFocus(): boolean {
-    return _getFocusedElementPierceShadowDom() === this.elementRef.nativeElement;
-  }
 }

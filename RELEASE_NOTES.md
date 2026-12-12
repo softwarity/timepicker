@@ -2,6 +2,15 @@
 
 ## NEXT RELEASE
 
+### Features
+
+- **Field edited by segments**, like `<input type="time">`: the hours, the minutes and AM/PM are reached with Tab or ← →, and changed with ↑ ↓ (by the interval, inside the bounds); the `:` cannot be erased. Free typing stays on touch screens.
+- **The popup follows the field**: opened from the field (a click, Alt+↓), it leaves the focus there and its dial follows what is typed; Tab after the last segment enters it, Enter or Esc closes it.
+
+### Changes
+
+- ↑ ↓ in the field change the time instead of opening the picker; Alt+↓ opens it.
+
 ---
 
 ## 1.0.0

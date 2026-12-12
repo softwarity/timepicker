@@ -39,6 +39,7 @@ import {
   TimePickerMode,
   TimePickerOrientation,
   TimePickerVariant,
+  TimePickerView,
   TimeValue,
   clampTime,
   localeFormat,
@@ -65,6 +66,8 @@ export interface TimePickerConnectedInput<D> {
   /** The picker confirmed a time. Returns the value written in the input. */
   timePickerValueAssigned(time: TimeValue): D;
   focus(): void;
+  /** Whether the input has the focus. */
+  hasFocus(): boolean;
   disabled(): boolean;
 }
 
@@ -98,6 +101,8 @@ let nextId = 0;
         [initialTime]="initialTime()"
         [format]="resolvedFormat()"
         [initialMode]="mode()"
+        [activeView]="activeView()"
+        [autoFocus]="autoFocus()"
         [variant]="variant()"
         [orientation]="resolvedOrientation()"
         [min]="openMin()"
@@ -168,6 +173,7 @@ export class TimePicker<D> implements OnDestroy {
   readonly disabled = computed(() => !!this.connectedInput()?.disabled());
 
   private readonly panelTemplate = viewChild.required<TemplateRef<unknown>>('panelTemplate');
+  private readonly panel = viewChild(TimePickerPanel);
   private overlayRef: OverlayRef | null = null;
   private portal: TemplatePortal | null = null;
   private overlaySubscriptions = new Subscription();
@@ -177,6 +183,11 @@ export class TimePicker<D> implements OnDestroy {
   protected readonly openMin = signal<TimeValue | null>(null);
   protected readonly openMax = signal<TimeValue | null>(null);
   protected readonly resolvedOrientation = signal<TimePickerOrientation>('vertical');
+  /** Whether the panel takes the focus: not when the popup opens from the input, which keeps it. */
+  protected readonly autoFocus = signal(true);
+  /** Dial view following the segment edited in the input. */
+  protected readonly activeView = signal<TimePickerView | null>(null);
+  private openedAsDialog = false;
 
   /** Hour cycle in use, once `auto` is resolved against the locale. */
   readonly resolvedFormat = computed<TimePickerFormat>(() => {
@@ -184,7 +195,8 @@ export class TimePicker<D> implements OnDestroy {
     return format === 'auto' ? localeFormat(this.localeString()) : format;
   });
 
-  protected readonly minuteStep = computed(() => parseInterval(this.interval()));
+  /** Minute step, from `interval`. */
+  readonly minuteStep = computed(() => parseInterval(this.interval()));
 
   private readonly intlChanges = toSignal(this.intl.changes.pipe(startWith(null), map(() => ({}))), { requireSync: true });
 
@@ -224,8 +236,11 @@ export class TimePicker<D> implements OnDestroy {
     this.openMin.set(min);
     this.openMax.set(max);
     this.resolvedOrientation.set(this.computeOrientation());
+    this.activeView.set(null);
 
     const overlayRef = this.createOverlay(connected);
+    // Opened from the input (a click, Alt+Down), the popup leaves the focus there: what is typed moves the dial.
+    this.autoFocus.set(this.openedAsDialog || !connected.hasFocus());
     this.portal ??= new TemplatePortal(this.panelTemplate(), this.viewContainerRef);
     overlayRef.attach(this.portal);
     this.openState.set(true);
@@ -255,6 +270,29 @@ export class TimePicker<D> implements OnDestroy {
       console.warn('time-picker: the picker is already connected to another input.');
     }
     this.connectedInput.set(connected);
+  }
+
+  /** Whether the open picker leaves the focus in the input: a popup opened from it, not a dialog. */
+  followsInput(): boolean {
+    return this.openState() && !this.openedAsDialog;
+  }
+
+  /** The input changed while the popup is open: the panel shows its time. Called by `input[timePicker]`. */
+  syncFromInput(time: TimeValue | null, view: TimePickerView | null): void {
+    if (!this.followsInput()) {
+      return;
+    }
+    if (time) {
+      this.initialTime.set(clampTime(time, this.openMin(), this.openMax(), this.minuteStep()));
+    }
+    if (view) {
+      this.activeView.set(view);
+    }
+  }
+
+  /** Moves the focus into the open panel (Tab from the input). */
+  focusPanel(): void {
+    this.panel()?.focusInitial();
   }
 
   /** Element hosting the opened panel, if any. */
@@ -326,6 +364,7 @@ export class TimePicker<D> implements OnDestroy {
     const fitsVertically = Math.max(viewportHeight - origin.bottom, origin.top) - margin >= size.height;
     const fitsHorizontally = viewportWidth - 2 * margin >= size.width;
     const modal = this.modal() || !fitsVertically || !fitsHorizontally;
+    this.openedAsDialog = modal;
     // Aligned on the start of the field, shifted left just enough to stay on screen.
     const offsetX = Math.min(0, viewportWidth - margin - (origin.left + size.width));
     const positionStrategy = modal

@@ -90,9 +90,10 @@ export class AppComponent {
       </table>
     </div>
     <p>
-      Typed text is read leniently: <code>14:30</code>, <code>14h30</code>, <code>14.30</code>, <code>1430</code>, <code>2:30 pm</code>, <code>2p</code>…
+      The field is edited segment by segment, like <code>&lt;input type="time"&gt;</code>: the <code>:</code> cannot be erased, typing <code>2119</code> gives <code>21:19</code>.
+      On touch screens the text is typed freely; pasted text is read leniently: <code>14:30</code>, <code>14h30</code>, <code>1430</code>, <code>2:30 pm</code>…
+      The popup opened from the field (a click, <kbd>Alt</kbd>+<kbd>↓</kbd>) leaves the focus there and follows what is typed.
       Errors: <code>timePickerParse</code>, <code>timePickerMin</code>, <code>timePickerMax</code>.
-      <kbd>↓</kbd> / <kbd>↑</kbd> in the input open the picker.
     </p>
   </article>
 
@@ -167,6 +168,9 @@ export class AppComponent {
       <table class="api-table">
         <thead><tr><th>Key</th><th>Action</th></tr></thead>
         <tbody>
+          <tr><td><kbd>Tab</kbd> <kbd>Shift</kbd>+<kbd>Tab</kbd> <kbd>←</kbd> <kbd>→</kbd></td><td>In the field: next / previous segment (hours, minutes, AM/PM). <kbd>Tab</kbd> after the last one enters the open popup.</td></tr>
+          <tr><td><kbd>↑</kbd> <kbd>↓</kbd></td><td>In the field: changes the segment, by the interval, skipping times out of bounds.</td></tr>
+          <tr><td><kbd>Alt</kbd>+<kbd>↓</kbd> <kbd>Alt</kbd>+<kbd>↑</kbd></td><td>In the field: open / close the picker.</td></tr>
           <tr><td><kbd>←</kbd> <kbd>→</kbd> <kbd>↑</kbd> <kbd>↓</kbd></td><td>On the dial: previous / next hour or minute.</td></tr>
           <tr><td><kbd>Page Up</kbd> <kbd>Page Down</kbd></td><td>On the dial: 3 hours or 5 minutes.</td></tr>
           <tr><td><kbd>Home</kbd> <kbd>End</kbd></td><td>On the dial: first / last available value.</td></tr>
