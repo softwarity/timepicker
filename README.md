@@ -48,7 +48,7 @@ Material Design 3 time picker for Angular: a clock dial and a keyboard input, in
 npm install @softwarity/timepicker
 ```
 
-Requires Angular and Angular Material 22+, and a `DateAdapter` (the native one is used when none is provided).
+Requires Angular and Angular Material 22+, and a `DateAdapter` (the native one is used when none is provided). The value is a date of that adapter: `Date`, Luxon `DateTime`, `Moment` or date-fns `Date`, as with `mat-timepicker`.
 
 ## Usage
 
