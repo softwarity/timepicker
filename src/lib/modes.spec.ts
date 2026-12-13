@@ -1,4 +1,5 @@
-import { Component, signal, viewChild } from '@angular/core';
+import { Component, getDebugNode, signal, viewChild } from '@angular/core';
+import { ScrollField } from '@softwarity/scroll-fields';
 import { TestBed } from '@angular/core/testing';
 import { FormControl, ReactiveFormsModule } from '@angular/forms';
 import { provideNativeDateAdapter } from '@angular/material/core';
@@ -46,7 +47,12 @@ function key(target: Element, key: string) {
 }
 
 function wheels(root: ParentNode = document): HTMLElement[] {
-  return Array.from(root.querySelectorAll<HTMLElement>('[role=spinbutton]'));
+  return Array.from(root.querySelectorAll<HTMLElement>('scroll-field [role=listbox]'));
+}
+
+/** Value of the scroll field a wheel belongs to. */
+function wheelValue(wheel: HTMLElement): unknown {
+  return (getDebugNode(wheel.closest('scroll-field'))!.componentInstance as ScrollField).value();
 }
 
 async function openPopup(setup?: (host: PopupHost) => void) {
@@ -93,19 +99,20 @@ describe('TimePicker scroll mode', () => {
     await openPopup(h => h.mode.set('scroll'));
     const [hour, minute] = wheels(panel()!);
     expect(hour.getAttribute('aria-label')).toBe('Hour');
-    expect(hour.getAttribute('aria-valuenow')).toBe('9');
-    expect(minute.getAttribute('aria-valuenow')).toBe('15');
+    expect(wheelValue(hour)).toBe(9);
+    expect(wheelValue(minute)).toBe(15);
     expect(panel()!.querySelector('[role=slider]')).toBeNull();
   });
 
   it('turns the wheels with the arrow keys and writes the time on OK', async () => {
     const { fixture, host } = await openPopup(h => h.mode.set('scroll'));
     const [hour, minute] = wheels(panel()!);
-    key(hour, 'ArrowUp');
-    key(minute, 'ArrowDown');
+    // Down: the value below, the next one; up: the one above (M3).
+    key(hour, 'ArrowDown');
+    key(minute, 'ArrowUp');
     await fixture.whenStable();
-    expect(hour.getAttribute('aria-valuenow')).toBe('10');
-    expect(minute.getAttribute('aria-valuenow')).toBe('14');
+    expect(wheelValue(hour)).toBe(10);
+    expect(wheelValue(minute)).toBe(14);
     (panel()!.querySelector('.time-picker-ok') as HTMLButtonElement).click();
     await fixture.whenStable();
     expect([host.control.value!.getHours(), host.control.value!.getMinutes()]).toEqual([10, 14]);
@@ -118,12 +125,12 @@ describe('TimePicker scroll mode', () => {
       h.control.setValue(new Date(2026, 0, 1, 23, 55));
     });
     const [hour, minute] = wheels(panel()!);
-    expect(minute.querySelectorAll('.time-picker-scroll-item').length).toBeGreaterThan(0);
-    key(minute, 'ArrowUp');
-    key(hour, 'ArrowUp');
+    expect(minute.querySelectorAll('.scroll-field-item').length).toBeGreaterThan(0);
+    key(minute, 'ArrowDown');
+    key(hour, 'ArrowDown');
     await fixture.whenStable();
-    expect(minute.getAttribute('aria-valuenow')).toBe('0');
-    expect(hour.getAttribute('aria-valuenow')).toBe('0');
+    expect(wheelValue(minute)).toBe(0);
+    expect(wheelValue(hour)).toBe(0);
   });
 
   it('uses 12-hour wheels with AM/PM in 12-hour format', async () => {
@@ -133,10 +140,10 @@ describe('TimePicker scroll mode', () => {
       h.control.setValue(new Date(2026, 0, 1, 14, 0));
     });
     const [hour] = wheels(panel()!);
-    expect(hour.getAttribute('aria-valuetext')).toBe('02');
+    expect(wheelValue(hour)).toBe(2);
     (panel()!.querySelectorAll('.time-picker-period-button')[0] as HTMLButtonElement).click();
     await fixture.whenStable();
-    expect(hour.getAttribute('aria-valuetext')).toBe('02');
+    expect(wheelValue(hour)).toBe(2);
     expect(panel()!.querySelector('.time-picker-period-button.selected')!.textContent!.trim()).toBe('AM');
   });
 
@@ -147,10 +154,11 @@ describe('TimePicker scroll mode', () => {
       h.control.setValue(new Date(2026, 0, 1, 8, 30));
     });
     const [hour] = wheels(panel()!);
-    expect(Array.from(hour.querySelectorAll('.time-picker-scroll-item.disabled')).map(e => e.textContent)).toContain('07');
-    key(hour, 'ArrowDown');
+    expect(Array.from(hour.querySelectorAll('.scroll-field-item-disabled')).map(e => e.textContent)).toContain('07');
+    // Up skips the hours before 08:00 and loops round to the last one.
+    key(hour, 'ArrowUp');
     await fixture.whenStable();
-    expect(hour.getAttribute('aria-valuenow')).toBe('8');
+    expect(wheelValue(hour)).toBe(23);
   });
 
   it('switches to the keyboard input and back to the wheels', async () => {
@@ -181,8 +189,8 @@ describe('TimePickerInline', () => {
     expect(document.querySelector('.cdk-overlay-pane')).toBeNull();
     expect(element.querySelector('.time-picker-ok')).toBeNull();
     const [hour, minute] = wheels(element);
-    expect(hour.getAttribute('aria-valuenow')).toBe('9');
-    expect(minute.getAttribute('aria-valuenow')).toBe('15');
+    expect(wheelValue(hour)).toBe(9);
+    expect(wheelValue(minute)).toBe(15);
     expect(document.activeElement).not.toBe(hour);
   });
 
@@ -190,8 +198,8 @@ describe('TimePickerInline', () => {
     const { fixture, host, element } = setup();
     await fixture.whenStable();
     const [hour, minute] = wheels(element);
-    key(hour, 'ArrowUp');
-    key(minute, 'ArrowUp');
+    key(hour, 'ArrowDown');
+    key(minute, 'ArrowDown');
     await fixture.whenStable();
     const value = host.control.value!;
     expect([value.getDate(), value.getHours(), value.getMinutes()]).toEqual([10, 10, 20]);
@@ -201,7 +209,7 @@ describe('TimePickerInline', () => {
     const { fixture, host, element } = setup();
     host.control.setValue(new Date(2026, 4, 10, 18, 40));
     await fixture.whenStable();
-    expect(wheels(element)[0].getAttribute('aria-valuenow')).toBe('18');
+    expect(wheelValue(wheels(element)[0])).toBe(18);
     host.control.disable();
     await fixture.whenStable();
     expect(element.querySelector('time-picker-inline')!.hasAttribute('inert')).toBe(true);

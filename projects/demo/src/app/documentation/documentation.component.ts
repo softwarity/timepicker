@@ -47,7 +47,7 @@ export class DocumentationComponent {
     ['time-field-focus-outline-color', 'primary', ''],
     ['scroll-field-container-color', 'surface-container-lowest', ''],
     ['scroll-field-container-shape', 'corner-large (16px)', ''],
-    ['scroll-field-label-font', 'display-large, emphasized', ''],
+    ['scroll-field-label-font', 'display-large, emphasized (selected value; the others: display-medium)', ''],
     ['scroll-field-selected-label-color', 'on-surface', ''],
     ['scroll-field-unselected-label-color', 'outline', ''],
     ['supporting-text-color', 'on-surface-variant', 'no supporting text'],

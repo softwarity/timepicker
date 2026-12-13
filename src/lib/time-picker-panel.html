@@ -20,18 +20,20 @@
             (click)="selectView('minutes')">{{ minuteText() }}</button>
         }
         @case ('scroll') {
-          <time-picker-scroll-field
+          <scroll-field
             [options]="hourOptions()"
-            [selectedIndex]="hourIndex()"
-            [label]="texts().hour"
+            [value]="hourValue()"
+            [aria-label]="texts().hour"
             [pageStep]="3"
-            (indexChange)="onScrollHour($event)" />
+            [editable]="false"
+            (valueChange)="onScrollHour($event)" />
           <span class="time-picker-separator" aria-hidden="true">:</span>
-          <time-picker-scroll-field
+          <scroll-field
             [options]="minuteOptions()"
-            [selectedIndex]="minuteIndex()"
-            [label]="texts().minute"
-            (indexChange)="onScrollMinute($event)" />
+            [value]="minuteValue()"
+            [aria-label]="texts().minute"
+            [editable]="false"
+            (valueChange)="onScrollMinute($event)" />
         }
         @default {
           <label class="time-picker-field" [class.invalid]="hourInvalid()">

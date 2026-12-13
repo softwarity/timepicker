@@ -18,7 +18,8 @@ import {
 import { NgTemplateOutlet } from '@angular/common';
 import { MatButton, MatIconButton } from '@angular/material/button';
 import { ClockDial } from './clock-dial';
-import { ScrollField, ScrollFieldOption } from './scroll-field';
+import { ScrollField } from '@softwarity/scroll-fields';
+import type { ScrollFieldOption } from '@softwarity/scroll-fields';
 import {
   PeriodLabels,
   TimePeriod,
@@ -166,7 +167,7 @@ export class TimePickerPanel {
 
   // ------------------------------------------------------------ scroll mode
 
-  protected readonly hourOptions = computed<ScrollFieldOption[]>(() => {
+  protected readonly hourOptions = computed<ScrollFieldOption<number>[]>(() => {
     const min = this.min();
     const max = this.max();
     const step = this.step();
@@ -181,15 +182,16 @@ export class TimePickerPanel {
     }));
   });
 
-  protected readonly hourIndex = computed(() => {
+  /** The hour on the wheel: 0-23, or 12, 1-11. */
+  protected readonly hourValue = computed(() => {
     const hours = this.time().hours;
-    return this.is24h() ? hours : to12h(hours) % 12;
+    return this.is24h() ? hours : to12h(hours);
   });
 
   /** Minutes on the scroll field: every `step` minutes (every minute for steps of an hour or more). */
   private readonly minuteStepOnField = computed(() => (this.step() < 60 && 60 % this.step() === 0 ? this.step() : 1));
 
-  protected readonly minuteOptions = computed<ScrollFieldOption[]>(() => {
+  protected readonly minuteOptions = computed<ScrollFieldOption<number>[]>(() => {
     const step = this.minuteStepOnField();
     const hours = this.time().hours;
     const min = this.min();
@@ -201,21 +203,25 @@ export class TimePickerPanel {
     }));
   });
 
-  protected readonly minuteIndex = computed(() => {
+  protected readonly minuteValue = computed(() => {
     const step = this.minuteStepOnField();
-    return Math.round(this.time().minutes / step) % (60 / step);
+    return (Math.round(this.time().minutes / step) * step) % 60;
   });
 
-  protected onScrollHour(index: number): void {
-    const option = this.hourOptions()[index];
+  protected onScrollHour(value: number | null): void {
+    if (value === null) {
+      return;
+    }
     const { hours, minutes } = this.time();
-    const next = this.is24h() ? option.value : from12h(option.value, periodOf(hours));
+    const next = this.is24h() ? value : from12h(value, periodOf(hours));
     this.setTime(clampTime({ hours: next, minutes }, this.min(), this.max(), this.step()));
   }
 
-  protected onScrollMinute(index: number): void {
-    const option = this.minuteOptions()[index];
-    this.setTime(clampTime({ hours: this.time().hours, minutes: option.value }, this.min(), this.max(), this.step()));
+  protected onScrollMinute(value: number | null): void {
+    if (value === null) {
+      return;
+    }
+    this.setTime(clampTime({ hours: this.time().hours, minutes: value }, this.min(), this.max(), this.step()));
   }
 
   // ------------------------------------------------------------ input mode

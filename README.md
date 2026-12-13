@@ -36,7 +36,7 @@ Material Design 3 time picker for Angular: a clock dial, scroll wheels and a key
 - **Material Design 3** — dial, input and scroll modes, vertical and horizontal layouts, as the M3 time picker spec draws them
 - **Baseline or Expressive** — the original M3 look, or M3 Expressive (`variant="expressive"`)
 - **Clock dial** — drag or tap the handle; hours then minutes; a two-ring dial in 24-hour format
-- **Scroll wheels** — swipe, scroll or tap the hours and minutes, which loop round
+- **Scroll wheels** — swipe, scroll or tap the hours and minutes, which loop round; the M3 Expressive scroll fields of [@softwarity/scroll-fields](https://github.com/softwarity/scroll-fields)
 - **Keyboard input** — two text fields, switchable with the dial or the wheels at any time
 - **In the page** — `time-picker-inline` shows the wheels, the dial or the fields right in the page, no popup
 - **Field edited by segments** — like `<input type="time">`: hours, minutes and AM/PM reached with Tab, changed with the arrows; the open popup follows what is typed
@@ -170,7 +170,8 @@ Each token is also a CSS variable, `--time-picker-<token>`. The full list is in 
 | Tab / Shift+Tab, ← → | In the field: next / previous segment (hours, minutes, AM/PM); Tab after the last one enters the open popup |
 | ↑ ↓ | In the field: changes the segment, by the interval, skipping times out of bounds |
 | Alt+↓ / Alt+↑ | In the field: opens / closes the picker |
-| Arrows | On the dial: previous / next hour or minute. In a text field or on a wheel: next / previous value |
+| Arrows | On the dial: previous / next hour or minute. In a text field: next / previous value |
+| ↓ ↑ | On a wheel: the value below (next) / above (previous), as M3 asks |
 | Page Up / Page Down | On the dial: 3 hours or 5 minutes. On a wheel: 3 hours or 5 steps |
 | Home / End | On the dial or a wheel: first / last value |
 | Enter | OK |

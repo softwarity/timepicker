@@ -392,24 +392,20 @@ time-picker-clock-dial {
 
 // ------------------------------------------------------------------ scroll mode
 
-time-picker-scroll-field {
-  width: 100px;
-  height: 120px;
-  border-radius: var(--_tp-scroll-shape);
-  background: var(--_tp-scroll-color);
-  font: var(--_tp-scroll-font);
-  font-variant-numeric: tabular-nums;
-
-  &:focus-visible {
-    outline: 2px solid var(--time-picker-focus-indicator-color, var(--mat-sys-secondary, #625b71));
-    outline-offset: 2px;
-  }
+// @softwarity/scroll-fields, dressed with the time picker's tokens and the M3 time picker's 120px wheels.
+scroll-field {
+  --scroll-field-container-color: var(--_tp-scroll-color);
+  --scroll-field-container-shape: var(--_tp-scroll-shape);
+  --scroll-field-container-height: 120px;
+  --scroll-field-item-selected-label-text-font: var(--_tp-scroll-font);
+  --scroll-field-item-selected-color: var(--_tp-scroll-selected-color);
+  --scroll-field-item-unselected-color: var(--_tp-scroll-unselected-color);
+  --scroll-field-focus-indicator-color: var(--time-picker-focus-indicator-color, var(--mat-sys-secondary, #625b71));
 }
 
 // Inline wheels and text fields: the period buttons and the toggle are 40px, stacked beside the fields.
 :host(.time-picker-panel-inline:not(.time-picker-panel-dial)) {
   .time-picker-fields,
-  time-picker-scroll-field,
   .time-picker-field-input {
     min-height: 120px;
   }
@@ -422,8 +418,10 @@ time-picker-scroll-field {
     align-items: stretch;
   }
 
-  time-picker-scroll-field {
-    height: auto;
+  // The wheels take the height of the column beside them.
+  scroll-field {
+    --scroll-field-container-height: 100%;
+    align-self: stretch;
   }
 
   .time-picker-side {
