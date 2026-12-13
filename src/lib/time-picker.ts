@@ -81,7 +81,7 @@ let nextId = 0;
  * ```html
  * <mat-form-field>
  *   <mat-label>Meeting</mat-label>
- *   <input matInput [timePicker]="picker" [(value)]="time">
+ *   <input matInput [timePicker]="picker" [(ngModel)]="time">
  *   <time-picker-toggle matIconSuffix [for]="picker" />
  *   <time-picker #picker />
  * </mat-form-field>
@@ -188,6 +188,8 @@ export class TimePicker<D> implements OnDestroy {
   /** Dial view following the segment edited in the input. */
   protected readonly activeView = signal<TimePickerView | null>(null);
   private openedAsDialog = false;
+  /** Element that had the focus when the picker opened: it gets it back on close. */
+  private focusedBeforeOpen: HTMLElement | null = null;
 
   /** Hour cycle in use, once `auto` is resolved against the locale. */
   readonly resolvedFormat = computed<TimePickerFormat>(() => {
@@ -237,6 +239,8 @@ export class TimePicker<D> implements OnDestroy {
     this.openMax.set(max);
     this.resolvedOrientation.set(this.computeOrientation());
     this.activeView.set(null);
+    const focused = _getFocusedElementPierceShadowDom();
+    this.focusedBeforeOpen = focused instanceof HTMLElement && focused !== document.body ? focused : null;
 
     const overlayRef = this.createOverlay(connected);
     // Opened from the input (a click, Alt+Down), the popup leaves the focus there: what is typed moves the dial.
@@ -254,11 +258,18 @@ export class TimePicker<D> implements OnDestroy {
     }
     const overlayHost = this.overlayRef?.overlayElement;
     const focused = _getFocusedElementPierceShadowDom();
-    const hadFocus = !focused || !!(overlayHost && overlayHost.contains(focused));
+    // Focus in the popup, or lost by a click on the scrim or the page: back where it was before opening.
+    const restore = !focused || focused === document.body || !!(overlayHost && overlayHost.contains(focused));
+    const before = this.focusedBeforeOpen;
+    this.focusedBeforeOpen = null;
     this.disposeOverlay();
     this.openState.set(false);
-    if (hadFocus) {
-      this.connectedInput()?.focus();
+    if (restore) {
+      if (before?.isConnected) {
+        before.focus();
+      } else {
+        this.connectedInput()?.focus();
+      }
     }
     this.closed.emit();
   }

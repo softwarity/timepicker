@@ -205,6 +205,22 @@ describe('input[timePicker] segments', () => {
     expect(panel()!.contains(document.activeElement)).toBe(true);
   });
 
+  it('closes the popup with a second click on the toggle', async () => {
+    const { fixture, host } = setup();
+    const button = fixture.nativeElement.querySelector('time-picker-toggle button') as HTMLButtonElement;
+    // A press focuses the button, then takes the focus out of the popup, before the click.
+    button.focus();
+    button.click();
+    await fixture.whenStable();
+    expect(host.picker().isOpen()).toBe(true);
+    (document.activeElement as HTMLElement).blur();
+    button.click();
+    await fixture.whenStable();
+    expect(host.picker().isOpen()).toBe(false);
+    expect(panel()).toBeNull();
+    expect(document.activeElement).toBe(button);
+  });
+
   it('closes the popup when the focus moves on to another field', async () => {
     const { fixture, input } = setup();
     input.focus();
@@ -213,5 +229,56 @@ describe('input[timePicker] segments', () => {
     (fixture.nativeElement.querySelector('.after') as HTMLButtonElement).focus();
     await fixture.whenStable();
     expect(panel()).toBeNull();
+  });
+});
+
+@Component({
+  imports: [ReactiveFormsModule, MatFormFieldModule, MatInputModule, TimePickerInput],
+  template: `
+    <mat-form-field>
+      <input matInput timePicker [formControl]="control" [timePickerFormat]="format()" timePickerInterval="15m">
+    </mat-form-field>
+  `,
+})
+class AloneHost {
+  readonly control = new FormControl<Date | null>(null);
+  readonly format = signal<'12h' | '24h'>('24h');
+}
+
+describe('input[timePicker] without a picker', () => {
+  function setupAlone(format: '12h' | '24h') {
+    TestBed.configureTestingModule({ providers: [provideNativeDateAdapter()] });
+    const fixture = TestBed.createComponent(AloneHost);
+    fixture.componentInstance.format.set(format);
+    fixture.detectChanges();
+    const input = fixture.nativeElement.querySelector('input') as HTMLInputElement;
+    return { fixture, host: fixture.componentInstance, input };
+  }
+
+  it('edits the time by segments in 24h, with no popup', async () => {
+    const { fixture, host, input } = setupAlone('24h');
+    expect(input.getAttribute('aria-haspopup')).toBeNull();
+    input.click();
+    input.focus();
+    press(input, 'ArrowDown', { altKey: true });
+    await fixture.whenStable();
+    expect(panel()).toBeNull();
+    type(input, '2119');
+    await fixture.whenStable();
+    expect(input.value).toBe('21:19');
+    expect(hm(host.control.value)).toEqual([21, 19]);
+  });
+
+  it('follows its own format and interval in 12h', async () => {
+    const { fixture, host, input } = setupAlone('12h');
+    input.focus();
+    type(input, '0730p');
+    await fixture.whenStable();
+    expect(input.value).toBe('7:30 PM');
+    press(input, 'Tab', { shiftKey: true });
+    press(input, 'ArrowUp');
+    await fixture.whenStable();
+    expect(input.value).toBe('7:45 PM');
+    expect(hm(host.control.value)).toEqual([19, 45]);
   });
 });

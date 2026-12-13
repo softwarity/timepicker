@@ -240,6 +240,29 @@ html {
     </div>
   </div>
 
+  <!-- Without a picker -->
+  <h3 class="section-heading">Without a picker</h3>
+  <p class="section-intro">
+    <code>timePicker</code> without a picker gives a time field on its own: no popup, the time is typed and changed with the arrows,
+    segment by segment. <code>timePickerFormat</code> and <code>timePickerInterval</code> set its format and step.
+  </p>
+  <interactive-code language="html">
+    <textarea><input matInput timePicker [(ngModel)]="time" timePickerFormat="${fieldFormat}" timePickerInterval="5m"></textarea>
+    <code-binding key="fieldFormat" type="select" options="12h,24h" [value]="fieldFormat()" (change)="fieldFormat.set($any($event).detail)"></code-binding>
+  </interactive-code>
+  <div class="preview-wrapper">
+    <div class="preview-area">
+      <mat-form-field appearance="outline">
+        <mat-label>Time</mat-label>
+        <input matInput timePicker [(ngModel)]="fieldTime" [timePickerFormat]="fieldFormat()" timePickerInterval="5m">
+      </mat-form-field>
+    </div>
+    <div class="result-display">
+      <span class="label">value:</span>
+      <code>{{ fieldTime() ? (fieldTime() | date: 'HH:mm') : 'null' }}</code>
+    </div>
+  </div>
+
   <!-- Localization -->
   <h3 class="section-heading">Localization</h3>
   <p class="section-intro">

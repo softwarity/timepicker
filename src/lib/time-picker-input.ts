@@ -1,6 +1,7 @@
 import {
   Directive,
   ElementRef,
+  LOCALE_ID,
   OnDestroy,
   OutputRefSubscription,
   Renderer2,
@@ -23,11 +24,29 @@ import {
   Validator,
 } from '@angular/forms';
 import { _getEventTarget, _getFocusedElementPierceShadowDom } from '@angular/cdk/platform';
-import { DateAdapter, NativeDateAdapter } from '@angular/material/core';
+import { toSignal } from '@angular/core/rxjs-interop';
+import { DateAdapter, MAT_DATE_LOCALE, NativeDateAdapter } from '@angular/material/core';
 import { MAT_FORM_FIELD } from '@angular/material/form-field';
 import { MAT_INPUT_VALUE_ACCESSOR } from '@angular/material/input';
+import { map, startWith } from 'rxjs';
 import { TimePicker, TimePickerConnectedInput } from './time-picker';
-import { TimeValue, TimePickerView, clampTime, formatTime, parseTime, sameTime, toMinutes } from './time-utils';
+import { localeString } from './time-picker-common';
+import { TimePickerIntl } from './time-picker-intl';
+import { TIME_PICKER_DEFAULT_OPTIONS } from './time-picker-options';
+import {
+  PeriodLabels,
+  TimeValue,
+  TimePickerFormat,
+  TimePickerView,
+  clampTime,
+  formatTime,
+  localeFormat,
+  localePeriodLabels,
+  parseInterval,
+  parseTime,
+  sameTime,
+  toMinutes,
+} from './time-utils';
 import {
   EMPTY_SEGMENTS,
   SegmentKind,
@@ -51,6 +70,9 @@ import {
  * the hours, the minutes and AM/PM, reached with Tab or the arrows, changed with the up and down
  * arrows; the separators are not editable. On touch screens the text is typed freely.
  *
+ * Without a picker (`<input matInput timePicker>`), the field is a time field on its own:
+ * set its format and step with `timePickerFormat` and `timePickerInterval`.
+ *
  * Values are dates, handled by the application's `DateAdapter` (the native one if none is
  * provided): only their time of day changes; the date part of the current value is kept.
  *
@@ -66,9 +88,9 @@ import {
   ],
   host: {
     'class': 'time-picker-input',
-    'aria-haspopup': 'dialog',
-    '[attr.aria-expanded]': 'timePicker().isOpen()',
-    '[attr.aria-controls]': 'timePicker().isOpen() ? timePicker().panelId : null',
+    '[attr.aria-haspopup]': 'picker() ? "dialog" : null',
+    '[attr.aria-expanded]': 'picker()?.isOpen() ?? null',
+    '[attr.aria-controls]': 'picker()?.isOpen() ? picker()?.panelId : null',
     '[disabled]': 'disabled()',
     '(input)': 'handleInput($event)',
     '(blur)': 'handleBlur($event)',
@@ -82,11 +104,18 @@ export class TimePickerInput<D> implements TimePickerConnectedInput<D>, ControlV
   private readonly formField = inject(MAT_FORM_FIELD, { optional: true });
   private readonly dateAdapter: DateAdapter<D> =
     inject<DateAdapter<D>>(DateAdapter, { optional: true }) ?? (new NativeDateAdapter() as unknown as DateAdapter<D>);
+  private readonly defaults = inject(TIME_PICKER_DEFAULT_OPTIONS, { optional: true }) ?? {};
+  private readonly intl = inject(TimePickerIntl);
+  private readonly locale = inject(MAT_DATE_LOCALE, { optional: true }) ?? inject(LOCALE_ID);
 
   /** The selected time, as a date. Two-way bindable: `[(value)]`. */
   readonly value = model<D | null>(null);
-  /** The picker this input opens. */
-  readonly timePicker = input.required<TimePicker<D>>();
+  /** The picker this input opens. Without one (`timePicker` alone), the field is edited on its own. */
+  readonly timePicker = input<TimePicker<D> | '' | null | undefined>();
+  /** Without a picker: `12h`, `24h`, or `auto` to follow the locale. With one, the picker's `format` applies. */
+  readonly formatInput = input<TimePickerFormat | 'auto'>(this.defaults.format ?? 'auto', { alias: 'timePickerFormat' });
+  /** Without a picker: minute step of the arrows (`15m`, `1h`…). With one, the picker's `interval` applies. */
+  readonly intervalInput = input<number | string | null>(this.defaults.interval ?? null, { alias: 'timePickerInterval' });
   /** Earliest time: a date, or a string such as `08:30`. */
   readonly min = input<D | string | null>(null, { alias: 'timePickerMin' });
   /** Latest time: a date, or a string such as `18:00`. */
@@ -99,6 +128,35 @@ export class TimePickerInput<D> implements TimePickerConnectedInput<D>, ControlV
   private readonly accessorDisabled = signal(false);
   /** Whether the input is disabled, by the template or by the form. */
   readonly disabled = computed(() => this.disabledInput() || this.accessorDisabled());
+
+  /** The connected picker, if any. */
+  protected readonly picker = computed(() => this.timePicker() || null);
+
+  private readonly intlChanges = toSignal(this.intl.changes.pipe(startWith(null), map(() => ({}))), { requireSync: true });
+
+  /** Hour cycle of the text: the picker's, else this input's. */
+  readonly format = computed<TimePickerFormat>(() => {
+    const picker = this.picker();
+    if (picker) {
+      return picker.resolvedFormat();
+    }
+    const format = this.formatInput();
+    return format === 'auto' ? localeFormat(localeString(this.locale)) : format;
+  });
+
+  /** AM / PM labels: the picker's, else from the intl service or the locale. */
+  readonly periodLabels = computed<PeriodLabels>(() => {
+    const picker = this.picker();
+    if (picker) {
+      return picker.periodLabels();
+    }
+    this.intlChanges();
+    const fromLocale = localePeriodLabels(localeString(this.locale));
+    return { am: this.intl.am ?? fromLocale.am, pm: this.intl.pm ?? fromLocale.pm };
+  });
+
+  /** Minute step of the arrows: the picker's, else this input's. */
+  readonly minuteStep = computed(() => this.picker()?.minuteStep() ?? parseInterval(this.intervalInput()));
 
   private readonly minTime = computed(() => this.toTime(this.min()));
   private readonly maxTime = computed(() => this.toTime(this.max()));
@@ -124,11 +182,11 @@ export class TimePickerInput<D> implements TimePickerConnectedInput<D>, ControlV
     this.cleanupClick = renderer.listen(this.getOverlayOrigin().nativeElement, 'click', this.handleClick);
 
     effect(() => {
-      const picker = this.timePicker();
-      picker.registerInput(this);
+      const picker = this.picker();
+      picker?.registerInput(this);
       untracked(() => {
         this.closedSubscription?.unsubscribe();
-        this.closedSubscription = picker.closed.subscribe(() => this.onTouched?.());
+        this.closedSubscription = picker?.closed.subscribe(() => this.onTouched?.());
       });
     });
 
@@ -137,9 +195,8 @@ export class TimePickerInput<D> implements TimePickerConnectedInput<D>, ControlV
       const value = this.value();
       const min = this.minTime();
       const max = this.maxTime();
-      const picker = this.timePicker();
-      picker.resolvedFormat();
-      picker.periodLabels();
+      this.format();
+      this.periodLabels();
       untracked(() => {
         const prev = [this.lastValueValid, this.minValid, this.maxValid];
         const time = this.dateToTime(value);
@@ -249,18 +306,18 @@ export class TimePickerInput<D> implements TimePickerConnectedInput<D>, ControlV
     this.activeSegment = null;
     this.pendingDigits = '';
     const text = (event.target as HTMLInputElement).value;
-    this.commitText(text, parseTime(text, this.timePicker().periodLabels()));
+    this.commitText(text, parseTime(text, this.periodLabels()));
   }
 
   protected handleFocus(event: FocusEvent): void {
     if (!this.segmented || !this.elementRef.nativeElement.value) {
       return;
     }
-    const kinds = segmentKinds(this.timePicker().resolvedFormat());
+    const kinds = segmentKinds(this.format());
     // Back from the field after this one (Shift+Tab): the last segment, as <input type="time"> does.
     const from = event.relatedTarget as Node | null;
     const backwards = !!from && !!(from.compareDocumentPosition(this.elementRef.nativeElement) & Node.DOCUMENT_POSITION_PRECEDING)
-      && !this.timePicker().getOverlayHost()?.contains(from);
+      && !this.picker()?.getOverlayHost()?.contains(from);
     this.selectSegment(backwards ? kinds[kinds.length - 1] : kinds[0]);
   }
 
@@ -281,8 +338,8 @@ export class TimePickerInput<D> implements TimePickerConnectedInput<D>, ControlV
     if (value && this.dateToTime(value)) {
       this.formatValue(value);
     }
-    const picker = this.timePicker();
-    if (picker.followsInput()) {
+    const picker = this.picker();
+    if (picker?.followsInput()) {
       // Leaving for another field closes the popup; into the popup or the toggle, it stays open.
       const next = event.relatedTarget as Node | null;
       const inside = (element: Element | null) => !!next && !!element && element.contains(next);
@@ -290,7 +347,7 @@ export class TimePickerInput<D> implements TimePickerConnectedInput<D>, ControlV
         picker.close();
       }
     }
-    if (!picker.isOpen()) {
+    if (!picker?.isOpen()) {
       this.onTouched?.();
     }
   }
@@ -299,9 +356,9 @@ export class TimePickerInput<D> implements TimePickerConnectedInput<D>, ControlV
     if (this.disabled()) {
       return;
     }
-    const picker = this.timePicker();
+    const picker = this.picker();
     const arrow = event.key === 'ArrowDown' || event.key === 'ArrowUp';
-    if (event.altKey && arrow && !event.ctrlKey && !event.metaKey) {
+    if (picker && event.altKey && arrow && !event.ctrlKey && !event.metaKey) {
       event.preventDefault();
       if (event.key === 'ArrowDown') {
         picker.open();
@@ -313,13 +370,13 @@ export class TimePickerInput<D> implements TimePickerConnectedInput<D>, ControlV
     if (event.ctrlKey || event.metaKey || event.altKey || event.isComposing) {
       return;
     }
-    if (picker.isOpen() && event.key === 'Enter') {
+    if (picker?.isOpen() && event.key === 'Enter') {
       event.preventDefault();
       picker.close();
       return;
     }
     if (!this.segmented) {
-      if (arrow && !event.shiftKey && !picker.isOpen()) {
+      if (picker && arrow && !event.shiftKey && !picker.isOpen()) {
         event.preventDefault();
         picker.open();
       }
@@ -332,8 +389,8 @@ export class TimePickerInput<D> implements TimePickerConnectedInput<D>, ControlV
 
   private handleSegmentKey(event: KeyboardEvent): void {
     const element = this.elementRef.nativeElement;
-    const picker = this.timePicker();
-    const format = picker.resolvedFormat();
+    const picker = this.picker();
+    const format = this.format();
     const kinds = segmentKinds(format);
     const empty = !element.value;
     const segments = this.currentSegments();
@@ -354,7 +411,7 @@ export class TimePickerInput<D> implements TimePickerConnectedInput<D>, ControlV
         }
         if (event.shiftKey ? index > 0 : index < kinds.length - 1) {
           move(index + (event.shiftKey ? -1 : 1));
-        } else if (!event.shiftKey && picker.followsInput()) {
+        } else if (!event.shiftKey && picker?.followsInput()) {
           // After the last segment, into the open popup.
           event.preventDefault();
           picker.focusPanel();
@@ -382,7 +439,7 @@ export class TimePickerInput<D> implements TimePickerConnectedInput<D>, ControlV
           return;
         }
         const delta = key === 'ArrowUp' ? 1 : -1;
-        this.update(stepSegment(segments, active, delta, format, picker.minuteStep(), this.minTime(), this.maxTime(), start), active);
+        this.update(stepSegment(segments, active, delta, format, this.minuteStep(), this.minTime(), this.maxTime(), start), active);
         return;
       }
       case 'Backspace':
@@ -429,21 +486,19 @@ export class TimePickerInput<D> implements TimePickerConnectedInput<D>, ControlV
 
   /** The segments of the text; text of another shape (pasted, typed on a touch screen) is read as a time. */
   private currentSegments(): Segments {
-    const picker = this.timePicker();
-    const format = picker.resolvedFormat();
+    const format = this.format();
     const text = this.elementRef.nativeElement.value;
-    const read = readSegments(text, format, picker.periodLabels());
+    const read = readSegments(text, format, this.periodLabels());
     if (read) {
       return read;
     }
-    const time = parseTime(text, picker.periodLabels()) ?? this.dateToTime(this.value());
+    const time = parseTime(text, this.periodLabels()) ?? this.dateToTime(this.value());
     return time ? timeToSegments(time, format) : EMPTY_SEGMENTS;
   }
 
   private render(segments: Segments) {
-    const picker = this.timePicker();
     const pending = this.activeSegment && this.pendingDigits ? { kind: this.activeSegment, digits: this.pendingDigits } : null;
-    return renderSegments(segments, picker.resolvedFormat(), picker.periodLabels(), pending);
+    return renderSegments(segments, this.format(), this.periodLabels(), pending);
   }
 
   /** Writes the segments, selects the active one and updates the value. */
@@ -460,7 +515,7 @@ export class TimePickerInput<D> implements TimePickerConnectedInput<D>, ControlV
     element.value = text;
     const range = ranges.find(r => r.kind === active)!;
     element.setSelectionRange(range.start, range.end);
-    this.commitText(text, segmentsToTime(segments, this.timePicker().resolvedFormat()), active);
+    this.commitText(text, segmentsToTime(segments, this.format()), active);
   }
 
   private selectSegment(kind: SegmentKind): void {
@@ -483,7 +538,7 @@ export class TimePickerInput<D> implements TimePickerConnectedInput<D>, ControlV
 
   private periodFromKey(key: string): 'am' | 'pm' | null {
     const lower = key.toLowerCase();
-    const { am, pm } = this.timePicker().periodLabels();
+    const { am, pm } = this.periodLabels();
     const amFirst = am.trim()[0]?.toLowerCase();
     const pmFirst = pm.trim()[0]?.toLowerCase();
     if (lower === 'a' || (lower === amFirst && amFirst !== pmFirst)) {
@@ -499,7 +554,7 @@ export class TimePickerInput<D> implements TimePickerConnectedInput<D>, ControlV
   private startTime(): TimeValue {
     const now = new Date();
     const time = this.dateToTime(this.value()) ?? { hours: now.getHours(), minutes: now.getMinutes() };
-    return clampTime(time, this.minTime(), this.maxTime(), this.timePicker().minuteStep());
+    return clampTime(time, this.minTime(), this.maxTime(), this.minuteStep());
   }
 
   /** Updates the value from the text, and the open popup with it. */
@@ -518,17 +573,18 @@ export class TimePickerInput<D> implements TimePickerConnectedInput<D>, ControlV
       this.refreshValidity();
     }
     const view: TimePickerView | null = segment === 'hour' ? 'hours' : segment === 'minute' ? 'minutes' : null;
-    this.timePicker().syncFromInput(time, view);
+    this.picker()?.syncFromInput(time, view);
   }
 
   private readonly handleClick = (event: Event) => {
-    if (this.disabled() || !this.openOnClick()) {
+    const picker = this.picker();
+    if (!picker || this.disabled() || !this.openOnClick()) {
       return;
     }
     const target = _getEventTarget(event) as Node | null;
-    const overlayHost = this.timePicker().getOverlayHost();
+    const overlayHost = picker.getOverlayHost();
     if (!target || !overlayHost || !overlayHost.contains(target)) {
-      this.timePicker().open();
+      picker.open();
     }
   };
 
@@ -550,13 +606,12 @@ export class TimePickerInput<D> implements TimePickerConnectedInput<D>, ControlV
   }
 
   private hasValidText(): boolean {
-    return parseTime(this.elementRef.nativeElement.value, this.timePicker().periodLabels()) !== null;
+    return parseTime(this.elementRef.nativeElement.value, this.periodLabels()) !== null;
   }
 
   private formatValue(value: D | null): void {
     const time = this.dateToTime(value);
-    const picker = this.timePicker();
-    this.elementRef.nativeElement.value = time ? formatTime(time, picker.resolvedFormat(), picker.periodLabels()) : '';
+    this.elementRef.nativeElement.value = time ? formatTime(time, this.format(), this.periodLabels()) : '';
   }
 
   private dateToTime(value: D | null): TimeValue | null {

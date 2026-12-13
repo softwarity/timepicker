@@ -81,11 +81,13 @@ export class AppComponent {
       <table class="api-table">
         <thead><tr><th>Input</th><th>Type</th><th>Default</th><th>Description</th></tr></thead>
         <tbody>
-          <tr><td><code>timePicker</code></td><td><code>TimePicker</code></td><td>required</td><td>The picker this input opens.</td></tr>
+          <tr><td><code>timePicker</code></td><td><code>TimePicker</code></td><td>—</td><td>The picker this input opens. Omitted (<code>timePicker</code> alone), the field has no popup.</td></tr>
           <tr><td><code>value</code></td><td><code>D | null</code></td><td><code>null</code></td><td>The selected time, as a date. Model: <code>(valueChange)</code>.</td></tr>
           <tr><td><code>timePickerMin</code>, <code>timePickerMax</code></td><td><code>D | string</code></td><td>—</td><td>Bounds, as dates or strings like <code>08:30</code>. Times outside are disabled on the dial.</td></tr>
           <tr><td><code>timePickerOpenOnClick</code></td><td><code>boolean</code></td><td><code>true</code></td><td>Open the picker when the field is clicked.</td></tr>
           <tr><td><code>disabled</code></td><td><code>boolean</code></td><td><code>false</code></td><td>Disables the input and its picker.</td></tr>
+          <tr><td><code>timePickerFormat</code></td><td><code>'12h' | '24h' | 'auto'</code></td><td><code>'auto'</code></td><td>Without a picker: the hour cycle. With one, the picker's <code>format</code> applies.</td></tr>
+          <tr><td><code>timePickerInterval</code></td><td><code>number | string</code></td><td>1 minute</td><td>Without a picker: the minute step of the arrows. With one, the picker's <code>interval</code> applies.</td></tr>
         </tbody>
       </table>
     </div>
@@ -93,6 +95,7 @@ export class AppComponent {
       The field is edited segment by segment, like <code>&lt;input type="time"&gt;</code>: the <code>:</code> cannot be erased, typing <code>2119</code> gives <code>21:19</code>.
       On touch screens the text is typed freely; pasted text is read leniently: <code>14:30</code>, <code>14h30</code>, <code>1430</code>, <code>2:30 pm</code>…
       The popup opened from the field (a click, <kbd>Alt</kbd>+<kbd>↓</kbd>) leaves the focus there and follows what is typed.
+      Without a picker (<code>&lt;input matInput timePicker&gt;</code>) the field is a time field on its own.
       Errors: <code>timePickerParse</code>, <code>timePickerMin</code>, <code>timePickerMax</code>.
     </p>
   </article>
@@ -103,7 +106,7 @@ export class AppComponent {
       <table class="api-table">
         <thead><tr><th>Input</th><th>Type</th><th>Description</th></tr></thead>
         <tbody>
-          <tr><td><code>for</code></td><td><code>TimePicker</code></td><td>The picker to open.</td></tr>
+          <tr><td><code>for</code></td><td><code>TimePicker</code></td><td>The picker to open; a second click closes it.</td></tr>
           <tr><td><code>aria-label</code></td><td><code>string</code></td><td>Defaults to <code>TimePickerIntl.openPicker</code>.</td></tr>
           <tr><td><code>disabled</code>, <code>tabIndex</code>, <code>disableRipple</code></td><td></td><td>As on <code>mat-timepicker-toggle</code>.</td></tr>
         </tbody>

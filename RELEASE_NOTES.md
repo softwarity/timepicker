@@ -2,6 +2,15 @@
 
 ## NEXT RELEASE
 
+### Features
+
+- **Time field without a popup**: `<input matInput timePicker>` with no picker is a time field on its own, edited by segments and with the arrows; `timePickerFormat` and `timePickerInterval` set its format and step.
+
+### Changes
+
+- A second click on the toggle closes the popup.
+- On close, the focus goes back where it was when the popup opened (the toggle or the field), also after a click on the scrim or the page.
+
 ---
 
 ## 1.0.1

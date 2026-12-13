@@ -40,6 +40,7 @@ Material Design 3 time picker for Angular: a clock dial, scroll wheels and a key
 - **Keyboard input** — two text fields, switchable with the dial or the wheels at any time
 - **In the page** — `time-picker-inline` shows the wheels or the fields right in the page, no popup
 - **Field edited by segments** — like `<input type="time">`: hours, minutes and AM/PM reached with Tab, changed with the arrows; the open popup follows what is typed
+- **Field without a popup** — `<input matInput timePicker>` alone: a time field typed and changed with the arrows
 - **Like `mat-timepicker`** — `input[timePicker]`, `time-picker-toggle`, `time-picker`; forms, validation and `matInput` included
 - **Bounds and step** — `timePickerMin` / `timePickerMax` disable what is out of range; `interval` sets the minute step
 - **Localized** — 12 or 24 hours from the locale, texts from `TimePickerIntl`
@@ -104,13 +105,22 @@ Outputs: `selected`, `opened`, `closed`. Methods: `open()`, `close()`. Signal: `
 
 | Input | Type | Description |
 |-------|------|-------------|
-| `timePicker` | `TimePicker` | The picker to open (required) |
+| `timePicker` | `TimePicker` | The picker to open; omitted (`timePicker` alone), the field has no popup |
 | `value` | `D \| null` | The selected time, as a date (model) |
 | `timePickerMin`, `timePickerMax` | `D \| string` | Bounds, as dates or `'08:30'` |
 | `timePickerOpenOnClick` | `boolean` | Open on click (default `true`) |
 | `disabled` | `boolean` | Disables the input and the picker |
+| `timePickerFormat`, `timePickerInterval` | | Without a picker: `12h`/`24h`/`auto` and the minute step of the arrows |
 
-The field is edited segment by segment, like `<input type="time">`: the `:` cannot be erased, typing `2119` gives `21:19`. On touch screens the text is typed freely; pasted text is read leniently (`14:30`, `14h30`, `1430`, `2:30 pm`…). The popup opened from the field (a click, Alt+↓) leaves the focus there and follows what is typed. Validation errors: `timePickerParse`, `timePickerMin`, `timePickerMax`.
+The field is edited segment by segment, like `<input type="time">`: the `:` cannot be erased, typing `2119` gives `21:19`. On touch screens the text is typed freely; pasted text is read leniently (`14:30`, `14h30`, `1430`, `2:30 pm`…). The popup opened from the field (a click, Alt+↓) leaves the focus there and follows what is typed.
+
+Without a picker the field is a time field on its own, like `<input type="time">` but in the Material style:
+
+```html
+<input matInput timePicker [(ngModel)]="time" timePickerFormat="12h" timePickerInterval="5m">
+```
+
+Validation errors: `timePickerParse`, `timePickerMin`, `timePickerMax`.
 
 ### `time-picker-inline`
 
@@ -125,7 +135,7 @@ Inputs: `value` (model), `mode` (`'scroll'` or `'input'`), `variant` (default `'
 
 ### `time-picker-toggle`
 
-`for` (the picker), `aria-label`, `disabled`, `tabIndex`, `disableRipple`. Project `[timePickerToggleIcon]` to change the icon.
+Opens the picker; clicked again, closes it. Inputs: `for` (the picker), `aria-label`, `disabled`, `tabIndex`, `disableRipple`. Project `[timePickerToggleIcon]` to change the icon.
 
 ### Defaults and texts
 

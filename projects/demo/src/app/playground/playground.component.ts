@@ -76,6 +76,8 @@ export class PlaygroundComponent implements OnDestroy {
   // Inline
   protected readonly inlineMode = signal<'scroll' | 'input'>('scroll');
   protected readonly inlineFormat = signal<'12h' | '24h'>('12h');
+  protected readonly fieldFormat = signal<'12h' | '24h'>('24h');
+  protected readonly fieldTime = signal<Date | null>(new Date(2026, 0, 1, 21, 19));
   protected readonly inlineTime = signal<Date | null>(new Date(2026, 0, 1, 7, 0));
 
   // Alarm: the picker paired with the days of the week, as on m3.material.io

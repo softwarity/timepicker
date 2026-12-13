@@ -6,7 +6,7 @@ import { toSignal } from '@angular/core/rxjs-interop';
 import { map, startWith } from 'rxjs';
 
 /**
- * Button opening a `time-picker`, usually placed in the suffix of a form field:
+ * Button opening a `time-picker`, and closing it when it is open, usually placed in the suffix of a form field:
  * `<time-picker-toggle matIconSuffix [for]="picker" />`.
  * Project an element with the `timePickerToggleIcon` attribute to replace the clock icon.
  */
@@ -18,7 +18,7 @@ import { map, startWith } from 'rxjs';
   host: {
     'class': 'time-picker-toggle',
     '[attr.tabindex]': 'null',
-    '(click)': 'open($event)',
+    '(click)': 'toggle($event)',
   },
   template: `
     <button matIconButton type="button"
@@ -62,9 +62,15 @@ export class TimePickerToggle<D> {
     return this.ariaLabelledby() ? null : (this.ariaLabel() ?? this.intl.openPicker);
   });
 
-  protected open(event: Event): void {
+  /** Opens the picker, or closes it when it is open. */
+  protected toggle(event: Event): void {
     if (!this.isDisabled()) {
-      this.timePicker().open();
+      const picker = this.timePicker();
+      if (picker.isOpen()) {
+        picker.close();
+      } else {
+        picker.open();
+      }
       event.stopPropagation();
     }
   }
