@@ -2,6 +2,10 @@
 
 ## NEXT RELEASE
 
+---
+
+## 1.2.0
+
 ### Features
 
 - **The dial in the page**: `time-picker-inline` takes `mode="dial"`; the value changes at each pick, with no OK button. `orientation` and `autoSwitchToMinutes` apply to it.
