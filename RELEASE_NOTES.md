@@ -2,6 +2,10 @@
 
 ## NEXT RELEASE
 
+---
+
+## 1.1.1
+
 ### Changes
 
 - Digits of one width in the field, the selectors, the scroll wheels and the text fields: the time no longer shifts as it is typed.
