@@ -30,14 +30,14 @@
     [hideModeToggle]="${hideModeToggle}"
     (selected)="onSelected($event.value)" />
 </mat-form-field></textarea>
-    <code-binding key="appearance" type="select" options="fill,outline" [value]="appearance()" (change)="appearance.set($any($event).detail)"></code-binding>
+    <code-binding key="appearance" type="select" carousel options="fill,outline" [value]="appearance()" (change)="appearance.set($any($event).detail)"></code-binding>
     <code-binding key="timePickerMin" type="attribute" [value]="useMin()" (change)="useMin.set($any($event).detail)"></code-binding>
     <code-binding key="timePickerMax" type="attribute" [value]="useMax()" (change)="useMax.set($any($event).detail)"></code-binding>
-    <code-binding key="format" type="select" options="auto,12h,24h" [value]="format()" (change)="format.set($any($event).detail)"></code-binding>
-    <code-binding key="mode" type="select" options="dial,input,scroll" [value]="mode()" (change)="mode.set($any($event).detail)"></code-binding>
-    <code-binding key="variant" type="select" options="baseline,expressive" [value]="variant()" (change)="variant.set($any($event).detail)"></code-binding>
-    <code-binding key="orientation" type="select" options="auto,vertical,horizontal" [value]="orientation()" (change)="orientation.set($any($event).detail)"></code-binding>
-    <code-binding key="interval" type="select" options="1m,5m,15m,30m" [value]="interval()" (change)="interval.set($any($event).detail)"></code-binding>
+    <code-binding key="format" type="select" carousel options="auto,12h,24h" [value]="format()" (change)="format.set($any($event).detail)"></code-binding>
+    <code-binding key="mode" type="select" carousel options="dial,input,scroll" [value]="mode()" (change)="mode.set($any($event).detail)"></code-binding>
+    <code-binding key="variant" type="select" carousel options="baseline,expressive" [value]="variant()" (change)="variant.set($any($event).detail)"></code-binding>
+    <code-binding key="orientation" type="select" carousel options="auto,vertical,horizontal" [value]="orientation()" (change)="orientation.set($any($event).detail)"></code-binding>
+    <code-binding key="interval" type="select" carousel options="1m,5m,15m,30m" [value]="interval()" (change)="interval.set($any($event).detail)"></code-binding>
     <code-binding key="modal" type="boolean" [value]="modal()" (change)="modal.set($any($event).detail)"></code-binding>
     <code-binding key="autoSwitchToMinutes" type="boolean" [value]="autoSwitchToMinutes()" (change)="autoSwitchToMinutes.set($any($event).detail)"></code-binding>
     <code-binding key="hideModeToggle" type="boolean" [value]="hideModeToggle()" (change)="hideModeToggle.set($any($event).detail)"></code-binding>
@@ -137,8 +137,8 @@ html {
   </p>
   <interactive-code language="html">
     <textarea><time-picker-inline [(value)]="alarm" mode="${inlineMode}" format="${inlineFormat}" /></textarea>
-    <code-binding key="inlineMode" type="select" options="scroll,dial,input" [value]="inlineMode()" (change)="inlineMode.set($any($event).detail)"></code-binding>
-    <code-binding key="inlineFormat" type="select" options="12h,24h" [value]="inlineFormat()" (change)="inlineFormat.set($any($event).detail)"></code-binding>
+    <code-binding key="inlineMode" type="select" carousel options="scroll,dial,input" [value]="inlineMode()" (change)="inlineMode.set($any($event).detail)"></code-binding>
+    <code-binding key="inlineFormat" type="select" carousel options="12h,24h" [value]="inlineFormat()" (change)="inlineFormat.set($any($event).detail)"></code-binding>
   </interactive-code>
   <div class="preview-wrapper">
     <div class="preview-area">
@@ -248,7 +248,7 @@ html {
   </p>
   <interactive-code language="html">
     <textarea><input matInput timePicker [(ngModel)]="time" timePickerFormat="${fieldFormat}" timePickerInterval="5m"></textarea>
-    <code-binding key="fieldFormat" type="select" options="12h,24h" [value]="fieldFormat()" (change)="fieldFormat.set($any($event).detail)"></code-binding>
+    <code-binding key="fieldFormat" type="select" carousel options="12h,24h" [value]="fieldFormat()" (change)="fieldFormat.set($any($event).detail)"></code-binding>
   </interactive-code>
   <div class="preview-wrapper">
     <div class="preview-area">
