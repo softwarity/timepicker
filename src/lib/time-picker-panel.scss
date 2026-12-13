@@ -224,6 +224,7 @@ $emphasized-title-medium: 700 var(--mat-sys-title-medium-size, 16px) / var(--mat
   height: 80px;
   border-radius: var(--_tp-field-shape);
   font: var(--_tp-field-font);
+  font-variant-numeric: tabular-nums;
   letter-spacing: var(--mat-sys-display-large-tracking, -0.25px);
   background: var(--_tp-field-color);
   color: var(--_tp-field-label-color);
@@ -397,6 +398,7 @@ time-picker-scroll-field {
   border-radius: var(--_tp-scroll-shape);
   background: var(--_tp-scroll-color);
   font: var(--_tp-scroll-font);
+  font-variant-numeric: tabular-nums;
 
   &:focus-visible {
     outline: 2px solid var(--time-picker-focus-indicator-color, var(--mat-sys-secondary, #625b71));
@@ -470,6 +472,7 @@ time-picker-scroll-field {
   background: var(--_tp-text-field-color);
   color: var(--time-picker-time-field-label-color, var(--mat-sys-on-surface, #1d1b20));
   font: var(--_tp-text-field-font);
+  font-variant-numeric: tabular-nums;
   text-align: center;
   caret-color: var(--time-picker-time-field-focus-outline-color, var(--mat-sys-primary, #6750a4));
   outline: none;

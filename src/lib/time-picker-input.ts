@@ -88,6 +88,8 @@ import {
   ],
   host: {
     'class': 'time-picker-input',
+    // Digits of one width: the text does not shift as it is typed, in any font that has them.
+    '[style.font-variant-numeric]': '"tabular-nums"',
     '[attr.aria-haspopup]': 'picker() ? "dialog" : null',
     '[attr.aria-expanded]': 'picker()?.isOpen() ?? null',
     '[attr.aria-controls]': 'picker()?.isOpen() ? picker()?.panelId : null',
