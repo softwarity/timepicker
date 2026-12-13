@@ -2,6 +2,10 @@
 
 ## NEXT RELEASE
 
+---
+
+## 1.3.0
+
 ### Changes
 
 - **Scroll wheels from [@softwarity/scroll-fields](https://github.com/softwarity/scroll-fields)**, closer to the M3 spec: the selected value grows (display large, emphasized) over the others (display medium), the wheel snaps with a spring, hover and focus follow the M3 states. `@softwarity/scroll-fields` is a new peer dependency, installed with the time picker by npm 7 and later.
