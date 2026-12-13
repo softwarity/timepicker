@@ -25,14 +25,14 @@
             [value]="hourValue()"
             [aria-label]="texts().hour"
             [pageStep]="3"
-            [editable]="false"
+            [editable]="inline()"
             (valueChange)="onScrollHour($event)" />
           <span class="time-picker-separator" aria-hidden="true">:</span>
           <scroll-field
             [options]="minuteOptions()"
             [value]="minuteValue()"
             [aria-label]="texts().minute"
-            [editable]="false"
+            [editable]="inline()"
             (valueChange)="onScrollMinute($event)" />
         }
         @default {

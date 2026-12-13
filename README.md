@@ -172,9 +172,10 @@ Each token is also a CSS variable, `--time-picker-<token>`. The full list is in 
 | Alt+↓ / Alt+↑ | In the field: opens / closes the picker |
 | Arrows | On the dial: previous / next hour or minute. In a text field: next / previous value |
 | ↓ ↑ | On a wheel: the value below (next) / above (previous), as M3 asks |
+| Enter, Space, a digit | On a wheel in the page (`time-picker-inline`): types the value; Enter keeps it, Esc cancels |
 | Page Up / Page Down | On the dial: 3 hours or 5 minutes. On a wheel: 3 hours or 5 steps |
 | Home / End | On the dial or a wheel: first / last value |
-| Enter | OK |
+| Enter | OK (popup) |
 | Esc | Cancel |
 
 ## License

@@ -2,6 +2,10 @@
 
 ## NEXT RELEASE
 
+### Features
+
+- **Wheels typed in the page**: in `time-picker-inline`, Enter, Space or a digit on a wheel swaps it to a text field; Enter keeps the value, Esc cancels. In the popup, Enter on a wheel still confirms (OK).
+
 ---
 
 ## 1.3.0

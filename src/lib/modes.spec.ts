@@ -118,6 +118,16 @@ describe('TimePicker scroll mode', () => {
     expect([host.control.value!.getHours(), host.control.value!.getMinutes()]).toEqual([10, 14]);
   });
 
+  it('confirms with Enter on a wheel, which stays a wheel in the popup', async () => {
+    const { fixture, host } = await openPopup(h => h.mode.set('scroll'));
+    const [hour] = wheels(panel()!);
+    key(hour, 'ArrowDown');
+    key(hour, 'Enter');
+    await fixture.whenStable();
+    expect(panel()).toBeNull();
+    expect(host.control.value!.getHours()).toBe(10);
+  });
+
   it('loops round and offers the minutes of the interval only', async () => {
     const { fixture } = await openPopup(h => {
       h.mode.set('scroll');
@@ -203,6 +213,22 @@ describe('TimePickerInline', () => {
     await fixture.whenStable();
     const value = host.control.value!;
     expect([value.getDate(), value.getHours(), value.getMinutes()]).toEqual([10, 10, 20]);
+  });
+
+  it('swaps a wheel to a text field with Enter or typing, no OK to confirm in the page', async () => {
+    const { fixture, host, element } = setup();
+    await fixture.whenStable();
+    const [hour] = wheels(element);
+    hour.focus();
+    key(hour, 'Enter');
+    await fixture.whenStable();
+    const input = hour.closest('scroll-field')!.querySelector<HTMLInputElement>('.scroll-field-input')!;
+    expect(document.activeElement).toBe(input);
+    input.value = '11';
+    input.dispatchEvent(new InputEvent('input', { bubbles: true, inputType: 'insertText', data: '11' }));
+    key(input, 'Enter');
+    await fixture.whenStable();
+    expect(host.control.value!.getHours()).toBe(11);
   });
 
   it('follows the form and its disabled state', async () => {
