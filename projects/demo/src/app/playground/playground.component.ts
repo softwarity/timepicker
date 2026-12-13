@@ -74,6 +74,8 @@ export class PlaygroundComponent implements OnDestroy {
   protected readonly plainTime = signal<Date | null>(null);
 
   // Inline
+  protected readonly inlineFormat = signal<'12h' | '24h'>('12h');
+  protected readonly inlineInterval = signal('1m');
   protected readonly baselineOrientation = signal<'vertical' | 'horizontal'>('vertical');
   protected readonly expressiveOrientation = signal<'vertical' | 'horizontal'>('vertical');
   protected readonly fieldFormat = signal<'12h' | '24h'>('24h');

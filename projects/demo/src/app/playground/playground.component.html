@@ -134,47 +134,65 @@ html {
   <p class="section-intro">
     <code>time-picker-inline</code> places the picker right in the page: no popup and no OK button,
     the value changes as the user turns, picks or types. It takes <code>ngModel</code>, a form control or <code>[(value)]</code>.
-    The four pickers below share one value.
+    The four pickers below share one value, one format and one interval.
   </p>
   <div class="inline-gallery">
     <div class="inline-card">
       <interactive-code class="inline-card-code" language="html">
-        <textarea><time-picker-inline mode="scroll" /></textarea>
+        <textarea><time-picker-inline
+  mode="scroll"
+  format="${inlineFormat}"
+  interval="${inlineInterval}" /></textarea>
+        <code-binding key="inlineFormat" type="select" carousel options="12h,24h" [value]="inlineFormat()" (change)="inlineFormat.set($any($event).detail)"></code-binding>
+        <code-binding key="inlineInterval" type="select" carousel options="1m,5m,15m,30m" [value]="inlineInterval()" (change)="inlineInterval.set($any($event).detail)"></code-binding>
       </interactive-code>
       <div class="inline-card-preview">
-        <time-picker-inline [(value)]="inlineTime" mode="scroll" aria-label="Time, scroll wheels" />
+        <time-picker-inline [(value)]="inlineTime" mode="scroll" [format]="inlineFormat()" [interval]="inlineInterval()" aria-label="Time, scroll wheels" />
       </div>
     </div>
     <div class="inline-card">
       <interactive-code class="inline-card-code" language="html">
-        <textarea><time-picker-inline mode="input" /></textarea>
+        <textarea><time-picker-inline
+  mode="input"
+  format="${inlineFormat}"
+  interval="${inlineInterval}" /></textarea>
+        <code-binding key="inlineFormat" type="select" carousel options="12h,24h" [value]="inlineFormat()" (change)="inlineFormat.set($any($event).detail)"></code-binding>
+        <code-binding key="inlineInterval" type="select" carousel options="1m,5m,15m,30m" [value]="inlineInterval()" (change)="inlineInterval.set($any($event).detail)"></code-binding>
       </interactive-code>
       <div class="inline-card-preview">
-        <time-picker-inline [(value)]="inlineTime" mode="input" aria-label="Time, text fields" />
+        <time-picker-inline [(value)]="inlineTime" mode="input" [format]="inlineFormat()" [interval]="inlineInterval()" aria-label="Time, text fields" />
       </div>
     </div>
-    <div class="inline-card">
+    <div class="inline-card" [class.inline-card-wide]="baselineOrientation() === 'horizontal'">
       <interactive-code class="inline-card-code" language="html">
         <textarea><time-picker-inline
   mode="dial"
   variant="baseline"
-  orientation="${baselineOrientation}" /></textarea>
+  orientation="${baselineOrientation}"
+  format="${inlineFormat}"
+  interval="${inlineInterval}" /></textarea>
         <code-binding key="baselineOrientation" type="select" carousel options="vertical,horizontal" [value]="baselineOrientation()" (change)="baselineOrientation.set($any($event).detail)"></code-binding>
+        <code-binding key="inlineFormat" type="select" carousel options="12h,24h" [value]="inlineFormat()" (change)="inlineFormat.set($any($event).detail)"></code-binding>
+        <code-binding key="inlineInterval" type="select" carousel options="1m,5m,15m,30m" [value]="inlineInterval()" (change)="inlineInterval.set($any($event).detail)"></code-binding>
       </interactive-code>
       <div class="inline-card-preview">
-        <time-picker-inline [(value)]="inlineTime" mode="dial" variant="baseline" [orientation]="baselineOrientation()" aria-label="Time, baseline dial" />
+        <time-picker-inline [(value)]="inlineTime" mode="dial" variant="baseline" [orientation]="baselineOrientation()" [format]="inlineFormat()" [interval]="inlineInterval()" aria-label="Time, baseline dial" />
       </div>
     </div>
-    <div class="inline-card">
+    <div class="inline-card" [class.inline-card-wide]="expressiveOrientation() === 'horizontal'">
       <interactive-code class="inline-card-code" language="html">
         <textarea><time-picker-inline
   mode="dial"
   variant="expressive"
-  orientation="${expressiveOrientation}" /></textarea>
+  orientation="${expressiveOrientation}"
+  format="${inlineFormat}"
+  interval="${inlineInterval}" /></textarea>
         <code-binding key="expressiveOrientation" type="select" carousel options="vertical,horizontal" [value]="expressiveOrientation()" (change)="expressiveOrientation.set($any($event).detail)"></code-binding>
+        <code-binding key="inlineFormat" type="select" carousel options="12h,24h" [value]="inlineFormat()" (change)="inlineFormat.set($any($event).detail)"></code-binding>
+        <code-binding key="inlineInterval" type="select" carousel options="1m,5m,15m,30m" [value]="inlineInterval()" (change)="inlineInterval.set($any($event).detail)"></code-binding>
       </interactive-code>
       <div class="inline-card-preview">
-        <time-picker-inline [(value)]="inlineTime" mode="dial" variant="expressive" [orientation]="expressiveOrientation()" aria-label="Time, expressive dial" />
+        <time-picker-inline [(value)]="inlineTime" mode="dial" variant="expressive" [orientation]="expressiveOrientation()" [format]="inlineFormat()" [interval]="inlineInterval()" aria-label="Time, expressive dial" />
       </div>
     </div>
   </div>
