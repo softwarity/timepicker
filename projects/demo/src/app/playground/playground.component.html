@@ -132,22 +132,55 @@ html {
   <!-- Inline -->
   <h3 class="section-heading">In the page</h3>
   <p class="section-intro">
-    <code>time-picker-inline</code> places the picker right in the page, with the wheels (as M3 Expressive does), the dial or the text fields:
-    no popup and no OK button, the value changes as the user turns, picks or types. It takes <code>ngModel</code>, a form control or <code>[(value)]</code>.
+    <code>time-picker-inline</code> places the picker right in the page: no popup and no OK button,
+    the value changes as the user turns, picks or types. It takes <code>ngModel</code>, a form control or <code>[(value)]</code>.
+    The four pickers below share one value.
   </p>
-  <interactive-code language="html">
-    <textarea><time-picker-inline [(value)]="alarm" mode="${inlineMode}" format="${inlineFormat}" /></textarea>
-    <code-binding key="inlineMode" type="select" carousel options="scroll,dial,input" [value]="inlineMode()" (change)="inlineMode.set($any($event).detail)"></code-binding>
-    <code-binding key="inlineFormat" type="select" carousel options="12h,24h" [value]="inlineFormat()" (change)="inlineFormat.set($any($event).detail)"></code-binding>
-  </interactive-code>
-  <div class="preview-wrapper">
-    <div class="preview-area">
-      <time-picker-inline [(value)]="inlineTime" [mode]="inlineMode()" [format]="inlineFormat()" />
+  <div class="inline-gallery">
+    <div class="inline-card">
+      <interactive-code class="inline-card-code" language="html">
+        <textarea><time-picker-inline mode="scroll" /></textarea>
+      </interactive-code>
+      <div class="inline-card-preview">
+        <time-picker-inline [(value)]="inlineTime" mode="scroll" aria-label="Time, scroll wheels" />
+      </div>
     </div>
-    <div class="result-display">
-      <span class="label">value:</span>
-      <code>{{ inlineTime() ? (inlineTime() | date: 'HH:mm') : 'null' }}</code>
+    <div class="inline-card">
+      <interactive-code class="inline-card-code" language="html">
+        <textarea><time-picker-inline mode="input" /></textarea>
+      </interactive-code>
+      <div class="inline-card-preview">
+        <time-picker-inline [(value)]="inlineTime" mode="input" aria-label="Time, text fields" />
+      </div>
     </div>
+    <div class="inline-card">
+      <interactive-code class="inline-card-code" language="html">
+        <textarea><time-picker-inline
+  mode="dial"
+  variant="baseline"
+  orientation="${baselineOrientation}" /></textarea>
+        <code-binding key="baselineOrientation" type="select" carousel options="vertical,horizontal" [value]="baselineOrientation()" (change)="baselineOrientation.set($any($event).detail)"></code-binding>
+      </interactive-code>
+      <div class="inline-card-preview">
+        <time-picker-inline [(value)]="inlineTime" mode="dial" variant="baseline" [orientation]="baselineOrientation()" aria-label="Time, baseline dial" />
+      </div>
+    </div>
+    <div class="inline-card">
+      <interactive-code class="inline-card-code" language="html">
+        <textarea><time-picker-inline
+  mode="dial"
+  variant="expressive"
+  orientation="${expressiveOrientation}" /></textarea>
+        <code-binding key="expressiveOrientation" type="select" carousel options="vertical,horizontal" [value]="expressiveOrientation()" (change)="expressiveOrientation.set($any($event).detail)"></code-binding>
+      </interactive-code>
+      <div class="inline-card-preview">
+        <time-picker-inline [(value)]="inlineTime" mode="dial" variant="expressive" [orientation]="expressiveOrientation()" aria-label="Time, expressive dial" />
+      </div>
+    </div>
+  </div>
+  <div class="result-display">
+    <span class="label">value:</span>
+    <code>{{ inlineTime() ? (inlineTime() | date: 'HH:mm') : 'null' }}</code>
   </div>
 
   <!-- Alarm -->

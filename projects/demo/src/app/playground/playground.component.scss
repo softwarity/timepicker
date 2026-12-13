@@ -62,6 +62,36 @@
   }
 }
 
+// In the page: the pickers side by side, each under its code.
+.inline-gallery {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-start;
+  gap: 1rem;
+  margin: 1rem 0 0.5rem;
+}
+
+.inline-card {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  max-width: 100%;
+  border-radius: 8px;
+  background: var(--mat-sys-surface-container);
+  color: var(--mat-sys-on-surface);
+  overflow: hidden;
+
+  .playground & interactive-code.inline-card-code {
+    margin: 0;
+  }
+
+  .inline-card-preview {
+    display: flex;
+    justify-content: center;
+    padding: 1.5rem;
+  }
+}
+
 interactive-code.inline-code {
   margin-top: 0 !important;
 }
