@@ -2,6 +2,10 @@
 
 ## NEXT RELEASE
 
+---
+
+## 1.1.0
+
 ### Features
 
 - **Time field without a popup**: `<input matInput timePicker>` with no picker is a time field on its own, edited by segments and with the arrows; `timePickerFormat` and `timePickerInterval` set its format and step.
