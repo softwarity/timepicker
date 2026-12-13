@@ -133,6 +133,9 @@ export class TimePickerPanel {
   });
   protected readonly minuteText = computed(() => pad2(this.time().minutes));
 
+  /** Inline, the wheels and the text fields have the mode toggle beside them; the dial has it below, as in the popup. */
+  protected readonly sideToggle = computed(() => this.inline() && !this.hideModeToggle() && this.mode() !== 'dial');
+
   protected readonly home = computed<'dial' | 'scroll'>(() =>
     this.homeMode() ?? (this.initialMode() === 'scroll' ? 'scroll' : 'dial'));
 

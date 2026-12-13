@@ -38,7 +38,7 @@ Material Design 3 time picker for Angular: a clock dial, scroll wheels and a key
 - **Clock dial** — drag or tap the handle; hours then minutes; a two-ring dial in 24-hour format
 - **Scroll wheels** — swipe, scroll or tap the hours and minutes, which loop round
 - **Keyboard input** — two text fields, switchable with the dial or the wheels at any time
-- **In the page** — `time-picker-inline` shows the wheels or the fields right in the page, no popup
+- **In the page** — `time-picker-inline` shows the wheels, the dial or the fields right in the page, no popup
 - **Field edited by segments** — like `<input type="time">`: hours, minutes and AM/PM reached with Tab, changed with the arrows; the open popup follows what is typed
 - **Field without a popup** — `<input matInput timePicker>` alone: a time field typed and changed with the arrows
 - **Like `mat-timepicker`** — `input[timePicker]`, `time-picker-toggle`, `time-picker`; forms, validation and `matInput` included
@@ -124,14 +124,14 @@ Validation errors: `timePickerParse`, `timePickerMin`, `timePickerMax`.
 
 ### `time-picker-inline`
 
-A picker in the page, as M3 Expressive allows for the scroll and input pickers: no popup, no OK button, the value changes as the user scrolls or types.
+A picker in the page: no popup, no OK button, the value changes as the user scrolls, picks on the dial or types.
 
 ```html
 <time-picker-inline [(value)]="alarm" />
-<time-picker-inline formControlName="start" mode="input" format="24h" />
+<time-picker-inline formControlName="start" mode="dial" format="24h" />
 ```
 
-Inputs: `value` (model), `mode` (`'scroll'` or `'input'`), `variant` (default `'expressive'`), `format`, `interval`, `min`, `max`, `hideModeToggle`, `disabled`. A `ControlValueAccessor`.
+Inputs: `value` (model), `mode` (`'scroll'`, `'dial'` or `'input'`), `variant` (default `'expressive'`), `format`, `interval`, `min`, `max`, `hideModeToggle`, `disabled`; with the dial, `orientation` and `autoSwitchToMinutes`. A `ControlValueAccessor`.
 
 ### `time-picker-toggle`
 

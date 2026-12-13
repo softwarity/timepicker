@@ -406,8 +406,8 @@ time-picker-scroll-field {
   }
 }
 
-// Inline, the period buttons and the toggle are 40px, stacked beside the fields.
-:host(.time-picker-panel-inline) {
+// Inline wheels and text fields: the period buttons and the toggle are 40px, stacked beside the fields.
+:host(.time-picker-panel-inline:not(.time-picker-panel-dial)) {
   .time-picker-fields,
   time-picker-scroll-field,
   .time-picker-field-input {

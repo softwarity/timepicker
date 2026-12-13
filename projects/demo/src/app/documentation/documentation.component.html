@@ -118,16 +118,18 @@ export class AppComponent {
   <article class="doc-section">
     <h3>API — <code>time-picker-inline</code></h3>
     <p>
-      A picker in the page, as M3 Expressive allows for the scroll and input pickers: no popup and no OK button,
-      the value changes as the user scrolls or types. A <code>ControlValueAccessor</code>; values are dates, as for the input.
+      A picker in the page: no popup and no OK button,
+      the value changes as the user scrolls, picks on the dial or types. A <code>ControlValueAccessor</code>; values are dates, as for the input.
     </p>
     <div class="api-table-wrapper">
       <table class="api-table">
         <thead><tr><th>Input</th><th>Type</th><th>Default</th><th>Description</th></tr></thead>
         <tbody>
           <tr><td><code>value</code></td><td><code>D | null</code></td><td><code>null</code></td><td>The selected time, as a date. Model: <code>[(value)]</code>.</td></tr>
-          <tr><td><code>mode</code></td><td><code>'scroll' | 'input'</code></td><td><code>'scroll'</code></td><td>Scroll wheels, or text fields.</td></tr>
-          <tr><td><code>variant</code></td><td><code>'baseline' | 'expressive'</code></td><td><code>'expressive'</code></td><td>Colors of the fields and the AM/PM buttons.</td></tr>
+          <tr><td><code>mode</code></td><td><code>'scroll' | 'dial' | 'input'</code></td><td><code>'scroll'</code></td><td>Scroll wheels, clock dial, or text fields.</td></tr>
+          <tr><td><code>orientation</code></td><td><code>'vertical' | 'horizontal'</code></td><td><code>'vertical'</code></td><td>With the dial: the dial below the time, or beside it.</td></tr>
+          <tr><td><code>autoSwitchToMinutes</code></td><td><code>boolean</code></td><td><code>true</code></td><td>With the dial: move on to the minutes once an hour is picked.</td></tr>
+          <tr><td><code>variant</code></td><td><code>'baseline' | 'expressive'</code></td><td><code>'expressive'</code></td><td>M3 Expressive or Material Design 3 look.</td></tr>
           <tr><td><code>format</code>, <code>interval</code>, <code>hideModeToggle</code></td><td></td><td></td><td>As on <code>time-picker</code>.</td></tr>
           <tr><td><code>min</code>, <code>max</code></td><td><code>D | string</code></td><td>—</td><td>Bounds, as dates or strings like <code>08:30</code>.</td></tr>
           <tr><td><code>disabled</code>, <code>aria-label</code>, <code>aria-labelledby</code></td><td></td><td></td><td>Also disabled by a disabled form control.</td></tr>

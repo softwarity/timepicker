@@ -132,12 +132,12 @@ html {
   <!-- Inline -->
   <h3 class="section-heading">In the page</h3>
   <p class="section-intro">
-    M3 Expressive places the <code>scroll</code> and <code>input</code> pickers right in the page: no popup and no OK button,
-    the value changes as the wheels turn. <code>time-picker-inline</code> takes <code>ngModel</code>, a form control or <code>[(value)]</code>.
+    <code>time-picker-inline</code> places the picker right in the page, with the wheels (as M3 Expressive does), the dial or the text fields:
+    no popup and no OK button, the value changes as the user turns, picks or types. It takes <code>ngModel</code>, a form control or <code>[(value)]</code>.
   </p>
   <interactive-code language="html">
     <textarea><time-picker-inline [(value)]="alarm" mode="${inlineMode}" format="${inlineFormat}" /></textarea>
-    <code-binding key="inlineMode" type="select" options="scroll,input" [value]="inlineMode()" (change)="inlineMode.set($any($event).detail)"></code-binding>
+    <code-binding key="inlineMode" type="select" options="scroll,dial,input" [value]="inlineMode()" (change)="inlineMode.set($any($event).detail)"></code-binding>
     <code-binding key="inlineFormat" type="select" options="12h,24h" [value]="inlineFormat()" (change)="inlineFormat.set($any($event).detail)"></code-binding>
   </interactive-code>
   <div class="preview-wrapper">

@@ -21,6 +21,7 @@ import { TimePickerPanel } from './time-picker-panel';
 import {
   PeriodLabels,
   TimePickerFormat,
+  TimePickerOrientation,
   TimePickerVariant,
   TimeValue,
   clampTime,
@@ -30,12 +31,12 @@ import {
 } from './time-utils';
 
 /**
- * A time picker placed in the page, as M3 Expressive allows for the scroll and input pickers:
- * no popup and no OK button, the value changes as the user scrolls or types.
+ * A time picker placed in the page: no popup and no OK button, the value changes as the user
+ * turns the wheels, picks on the dial or types.
  *
  * ```html
  * <time-picker-inline [(value)]="alarm" />
- * <time-picker-inline formControlName="start" mode="input" />
+ * <time-picker-inline formControlName="start" mode="dial" />
  * ```
  *
  * Values are dates of the application's `DateAdapter`, as with `input[timePicker]`.
@@ -59,8 +60,10 @@ import {
       [initialTime]="time()"
       [format]="resolvedFormat()"
       [initialMode]="mode()"
-      [homeMode]="'scroll'"
+      [homeMode]="mode() === 'dial' ? 'dial' : 'scroll'"
       [variant]="variant()"
+      [orientation]="orientation()"
+      [autoSwitchToMinutes]="autoSwitchToMinutes()"
       [min]="minTime()"
       [max]="maxTime()"
       [step]="minuteStep()"
@@ -93,10 +96,14 @@ export class TimePickerInline<D> implements ControlValueAccessor {
   readonly value = model<D | null>(null);
   /** `12h` (with AM/PM), `24h`, or `auto` to follow the locale. */
   readonly format = input<TimePickerFormat | 'auto'>(this.defaults.format ?? 'auto');
-  /** The `scroll` fields, or the keyboard `input`. */
-  readonly mode = input<'scroll' | 'input'>('scroll');
-  /** `expressive` (M3 Expressive, which defines inline pickers) or `baseline` colors. */
+  /** The `scroll` fields, the clock `dial`, or the keyboard `input`. */
+  readonly mode = input<'scroll' | 'dial' | 'input'>('scroll');
+  /** `expressive` (M3 Expressive) or `baseline` (Material Design 3). */
   readonly variant = input<TimePickerVariant>('expressive');
+  /** With the dial: `vertical`, or `horizontal` (dial beside the time). */
+  readonly orientation = input<TimePickerOrientation>('vertical');
+  /** With the dial: move on to the minutes once an hour is picked. */
+  readonly autoSwitchToMinutes = input(this.defaults.autoSwitchToMinutes ?? true, { transform: booleanAttribute });
   /** Earliest time: a date, or a string such as `08:30`. */
   readonly min = input<D | string | null>(null);
   /** Latest time: a date, or a string such as `18:00`. */

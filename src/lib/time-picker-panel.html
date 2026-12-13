@@ -65,7 +65,7 @@
       }
     </div>
 
-    @if (!is24h() || (inline() && !hideModeToggle())) {
+    @if (!is24h() || sideToggle()) {
       <div class="time-picker-side">
         @if (!is24h()) {
           <div class="time-picker-period" role="group" [attr.aria-label]="texts().period">
@@ -81,7 +81,7 @@
               (click)="setPeriod('pm')">{{ periodLabels().pm }}</button>
           </div>
         }
-        @if (inline() && !hideModeToggle()) {
+        @if (sideToggle()) {
           <ng-container *ngTemplateOutlet="modeToggle" />
         }
       </div>
@@ -106,6 +106,12 @@
 
 @if (mode() === 'input' && (hourInvalid() || minuteInvalid())) {
   <div class="time-picker-error" role="alert">{{ texts().invalidTime }}</div>
+}
+
+@if (inline() && mode() === 'dial' && !hideModeToggle()) {
+  <div class="time-picker-actions">
+    <ng-container *ngTemplateOutlet="modeToggle" />
+  </div>
 }
 
 @if (!inline()) {

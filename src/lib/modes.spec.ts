@@ -34,7 +34,7 @@ class PopupHost {
 })
 class InlineHost {
   readonly control = new FormControl<Date | null>(new Date(2026, 4, 10, 9, 15));
-  readonly mode = signal<'scroll' | 'input'>('scroll');
+  readonly mode = signal<'scroll' | 'dial' | 'input'>('scroll');
 }
 
 function panel(): HTMLElement | null {
@@ -216,5 +216,25 @@ describe('TimePickerInline', () => {
     hour.dispatchEvent(new Event('input', { bubbles: true }));
     await fixture.whenStable();
     expect(host.control.value!.getHours()).toBe(16);
+  });
+
+  it('offers the dial, changing the value at each pick, with the mode toggle below it', async () => {
+    const { fixture, host, element } = setup();
+    host.mode.set('dial');
+    await fixture.whenStable();
+    const dial = element.querySelector('[role=slider]')!;
+    expect(dial.getAttribute('aria-valuenow')).toBe('9');
+    expect(element.querySelector('.time-picker-ok')).toBeNull();
+    expect(element.querySelector('.time-picker-actions .time-picker-mode-toggle')).not.toBeNull();
+    expect(element.querySelector('.time-picker-side .time-picker-mode-toggle')).toBeNull();
+    key(dial, 'ArrowRight');
+    await fixture.whenStable();
+    expect(host.control.value!.getHours()).toBe(10);
+    (element.querySelector('.time-picker-mode-toggle') as HTMLButtonElement).click();
+    await fixture.whenStable();
+    expect(element.querySelector('.time-picker-field-input')).not.toBeNull();
+    (element.querySelector('.time-picker-mode-toggle') as HTMLButtonElement).click();
+    await fixture.whenStable();
+    expect(element.querySelector('[role=slider]')).not.toBeNull();
   });
 });

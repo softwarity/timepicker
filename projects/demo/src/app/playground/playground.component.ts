@@ -74,7 +74,7 @@ export class PlaygroundComponent implements OnDestroy {
   protected readonly plainTime = signal<Date | null>(null);
 
   // Inline
-  protected readonly inlineMode = signal<'scroll' | 'input'>('scroll');
+  protected readonly inlineMode = signal<'scroll' | 'dial' | 'input'>('scroll');
   protected readonly inlineFormat = signal<'12h' | '24h'>('12h');
   protected readonly fieldFormat = signal<'12h' | '24h'>('24h');
   protected readonly fieldTime = signal<Date | null>(new Date(2026, 0, 1, 21, 19));
