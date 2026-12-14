@@ -18,6 +18,7 @@ import {
 import { toSignal } from '@angular/core/rxjs-interop';
 import { Directionality } from '@angular/cdk/bidi';
 import {
+  FlexibleConnectedPositionStrategy,
   OverlayRef,
   createFlexibleConnectedPositionStrategy,
   createGlobalPositionStrategy,
@@ -40,6 +41,7 @@ import {
   TimePickerOrientation,
   TimePickerVariant,
   TimePickerView,
+  TimePickerActionsPosition,
   TimeValue,
   clampTime,
   localeFormat,
@@ -110,6 +112,7 @@ let nextId = 0;
         [step]="minuteStep()"
         [autoSwitchToMinutes]="autoSwitchToMinutes()"
         [hideModeToggle]="hideModeToggle()"
+        [actionsOnTop]="actionsOnTop()"
         [headline]="headline()"
         [ariaLabel]="ariaLabel()"
         [ariaLabelledby]="resolvedAriaLabelledby()"
@@ -145,6 +148,11 @@ export class TimePicker<D> implements OnDestroy {
   readonly autoSwitchToMinutes = input(this.defaults.autoSwitchToMinutes ?? true, { transform: booleanAttribute });
   /** Hide the button that switches to the keyboard input and back. */
   readonly hideModeToggle = input(this.defaults.hideModeToggle ?? false, { transform: booleanAttribute });
+  /**
+   * Where the popup puts the mode toggle, Cancel and OK: at the `bottom`, at the `top`, or `near` the field
+   * (on top when the popup opens below the field, at the bottom when above). A dialog keeps them at the bottom.
+   */
+  readonly actionsPosition = input<TimePickerActionsPosition>(this.defaults.actionsPosition ?? 'bottom');
   /** Replaces the headline (`Select time` / `Enter time`). */
   readonly headline = input<string | null>(null);
   /** Accessible label of the panel. */
@@ -188,6 +196,14 @@ export class TimePicker<D> implements OnDestroy {
   /** Dial view following the segment edited in the input. */
   protected readonly activeView = signal<TimePickerView | null>(null);
   private openedAsDialog = false;
+  /** How the picker is shown: a dialog, a popup above the field, or one below it. */
+  private readonly placement = signal<'dialog' | 'above' | 'below'>('below');
+  /** Whether the actions go on top of the panel, once `near` is resolved against the placement. */
+  protected readonly actionsOnTop = computed(() => {
+    const position = this.actionsPosition();
+    const placement = this.placement();
+    return placement !== 'dialog' && (position === 'top' || (position === 'near' && placement === 'below'));
+  });
   /** Element that had the focus when the picker opened: it gets it back on close. */
   private focusedBeforeOpen: HTMLElement | null = null;
 
@@ -376,6 +392,7 @@ export class TimePicker<D> implements OnDestroy {
     const fitsHorizontally = viewportWidth - 2 * margin >= size.width;
     const modal = this.modal() || !fitsVertically || !fitsHorizontally;
     this.openedAsDialog = modal;
+    this.placement.set(modal ? 'dialog' : 'below');
     // Aligned on the start of the field, shifted left just enough to stay on screen.
     const offsetX = Math.min(0, viewportWidth - margin - (origin.left + size.width));
     const positionStrategy = modal
@@ -401,6 +418,10 @@ export class TimePicker<D> implements OnDestroy {
     });
 
     this.overlaySubscriptions = new Subscription();
+    if (!modal) {
+      this.overlaySubscriptions.add((positionStrategy as FlexibleConnectedPositionStrategy).positionChanges.subscribe(change =>
+        this.placement.set(change.connectionPair.originY === 'top' ? 'above' : 'below')));
+    }
     this.overlaySubscriptions.add(overlayRef.detachments().subscribe(() => this.close()));
     this.overlaySubscriptions.add(overlayRef.backdropClick().subscribe(() => this.close()));
     this.overlaySubscriptions.add(overlayRef.keydownEvents().subscribe(event => {

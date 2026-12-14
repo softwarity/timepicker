@@ -24,6 +24,9 @@ export type TimePickerOrientation = 'vertical' | 'horizontal';
 /** Which value the dial is choosing. */
 export type TimePickerView = 'hours' | 'minutes';
 
+/** Where the popup puts its actions: at the `bottom`, at the `top`, or `near` the field (top below it, bottom above it). */
+export type TimePickerActionsPosition = 'bottom' | 'top' | 'near';
+
 export type TimePeriod = 'am' | 'pm';
 
 /** Labels of the two periods of the day. */

@@ -1,5 +1,5 @@
 import { InjectionToken } from '@angular/core';
-import { TimePickerMode, TimePickerVariant } from './time-utils';
+import { TimePickerActionsPosition, TimePickerMode, TimePickerVariant } from './time-utils';
 
 /** Defaults shared by every time picker of the application. */
 export interface TimePickerDefaultOptions {
@@ -17,6 +17,8 @@ export interface TimePickerDefaultOptions {
   autoSwitchToMinutes?: boolean;
   /** Hide the button switching to the keyboard input and back. Default `false`. */
   hideModeToggle?: boolean;
+  /** Where the popup puts its actions: `bottom`, `top`, or `near` the field. Default `bottom`. */
+  actionsPosition?: TimePickerActionsPosition;
   /** Minute step, as `mat-timepicker` writes intervals (`15m`, `1h`, seconds). Default 1 minute. */
   interval?: number | string;
 }

@@ -28,6 +28,7 @@
     [modal]="${modal}"
     [autoSwitchToMinutes]="${autoSwitchToMinutes}"
     [hideModeToggle]="${hideModeToggle}"
+    actionsPosition="${actionsPosition}"
     (selected)="onSelected($event.value)" />
 </mat-form-field></textarea>
     <code-binding key="appearance" type="select" carousel options="fill,outline" [value]="appearance()" (change)="appearance.set($any($event).detail)"></code-binding>
@@ -41,6 +42,7 @@
     <code-binding key="modal" type="boolean" [value]="modal()" (change)="modal.set($any($event).detail)"></code-binding>
     <code-binding key="autoSwitchToMinutes" type="boolean" [value]="autoSwitchToMinutes()" (change)="autoSwitchToMinutes.set($any($event).detail)"></code-binding>
     <code-binding key="hideModeToggle" type="boolean" [value]="hideModeToggle()" (change)="hideModeToggle.set($any($event).detail)"></code-binding>
+    <code-binding key="actionsPosition" type="select" carousel options="bottom,top,near" [value]="actionsPosition()" (change)="actionsPosition.set($any($event).detail)"></code-binding>
   </interactive-code>
 
   <!-- Live preview -->
@@ -63,6 +65,7 @@
           [modal]="modal()"
           [autoSwitchToMinutes]="autoSwitchToMinutes()"
           [hideModeToggle]="hideModeToggle()"
+          [actionsPosition]="actionsPosition()"
           (selected)="onSelected($event.value)" />
       </mat-form-field>
       <button matButton="tonal" (click)="picker.open()">

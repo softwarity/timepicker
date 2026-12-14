@@ -78,6 +78,7 @@ export interface TimePickerPanelTexts {
     '[class.time-picker-panel-input]': 'mode() === "input"',
     '[class.time-picker-panel-scroll]': 'mode() === "scroll"',
     '[class.time-picker-panel-24h]': 'format() === "24h"',
+    '[class.time-picker-panel-actions-top]': 'actionsOnTop() && !inline()',
     '(keydown)': 'onKeydown($event)',
   },
 })
@@ -101,6 +102,8 @@ export class TimePickerPanel {
   readonly step = input(1);
   readonly autoSwitchToMinutes = input(true);
   readonly hideModeToggle = input(false);
+  /** The mode toggle, Cancel and OK on top of the panel instead of at the bottom. */
+  readonly actionsOnTop = input(false);
   readonly headline = input<string | null>(null);
   readonly ariaLabel = input<string | null>(null);
   readonly ariaLabelledby = input<string | null>(null);

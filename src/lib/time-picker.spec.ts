@@ -14,7 +14,7 @@ import { TimePickerToggle } from './time-picker-toggle';
     <mat-form-field>
       <input matInput [timePicker]="picker" [formControl]="control" [timePickerMin]="min()" [timePickerMax]="max()">
       <time-picker-toggle matIconSuffix [for]="picker" />
-      <time-picker #picker [format]="format()" [mode]="mode()" interval="5m" (selected)="selected = $event.value" />
+      <time-picker #picker [format]="format()" [mode]="mode()" [actionsPosition]="actions()" [modal]="modal()" interval="5m" (selected)="selected = $event.value" />
     </mat-form-field>
   `,
 })
@@ -24,6 +24,8 @@ class Host {
   readonly mode = signal<'dial' | 'input'>('dial');
   readonly min = signal<string | null>(null);
   readonly max = signal<string | null>(null);
+  readonly actions = signal<'bottom' | 'top' | 'near'>('bottom');
+  readonly modal = signal(false);
   readonly picker = viewChild.required(TimePicker);
   selected: Date | null = null;
 }
@@ -59,6 +61,28 @@ describe('TimePicker', () => {
     expect(panel()).not.toBeNull();
     expect(panel()!.textContent).toContain('Select time');
     expect(fixture.componentInstance.picker().isOpen()).toBe(true);
+  });
+
+  it('puts the actions on top, or near the field, on demand', async () => {
+    const { fixture, host } = setup();
+    const onTop = async () => {
+      fixture.detectChanges();
+      host.picker().open();
+      await fixture.whenStable();
+      const top = panel()!.classList.contains('time-picker-panel-actions-top');
+      host.picker().close();
+      await fixture.whenStable();
+      return top;
+    };
+    expect(await onTop()).toBe(false);
+    host.actions.set('top');
+    expect(await onTop()).toBe(true);
+    // Below the field, near is on top.
+    host.actions.set('near');
+    expect(await onTop()).toBe(true);
+    // A dialog is not by the field: the actions stay at the bottom.
+    host.modal.set(true);
+    expect(await onTop()).toBe(false);
   });
 
   it('starts from the value of the input and writes the confirmed time back', async () => {

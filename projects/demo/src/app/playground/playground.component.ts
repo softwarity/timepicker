@@ -66,6 +66,7 @@ export class PlaygroundComponent implements OnDestroy {
   protected readonly interval = signal('1m');
   protected readonly autoSwitchToMinutes = signal(true);
   protected readonly hideModeToggle = signal(false);
+  protected readonly actionsPosition = signal<'bottom' | 'top' | 'near'>('bottom');
   protected readonly useMin = signal(false);
   protected readonly useMax = signal(false);
   protected readonly time = signal<Date | null>(new Date(2026, 0, 1, 9, 30));

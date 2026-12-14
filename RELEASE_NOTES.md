@@ -2,6 +2,10 @@
 
 ## NEXT RELEASE
 
+### Features
+
+- **`actionsPosition`**: the keyboard button, Cancel and OK at the `bottom` (default), at the `top`, or `near` the field: on top when the popup opens below it, at the bottom when above. Also in `provideTimePickerOptions`.
+
 ---
 
 ## 1.4.0

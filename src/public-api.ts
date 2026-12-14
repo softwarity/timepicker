@@ -19,6 +19,7 @@ export type { TimePickerDefaultOptions } from './lib/time-picker-options';
 export { parseTime, formatTime, parseInterval } from './lib/time-utils';
 export type {
   TimeValue,
+  TimePickerActionsPosition,
   TimePickerFormat,
   TimePickerMode,
   TimePickerOrientation,

@@ -533,27 +533,38 @@ scroll-field {
 // ------------------------------------------------------------------ actions
 
 .time-picker-actions {
+  --_tp-actions-gap: 24px;
   display: flex;
   align-items: center;
   gap: 8px;
-  margin-top: 24px;
+  margin-top: var(--_tp-actions-gap);
+}
+
+:host(.time-picker-panel-actions-top) .time-picker-actions {
+  margin-top: 0;
 }
 
 :host(.time-picker-panel-input:not(.time-picker-panel-expressive)) .time-picker-actions {
-  margin-top: 20px;
+  --_tp-actions-gap: 20px;
 }
 
 :host(.time-picker-panel-expressive) .time-picker-actions {
+  --_tp-actions-gap: 12px;
   min-height: 48px;
-  margin-top: 12px;
 }
 
 :host(.time-picker-panel-expressive:not(.time-picker-panel-dial)) .time-picker-actions {
-  margin-top: 8px;
+  --_tp-actions-gap: 8px;
 }
 
 :host(.time-picker-panel-horizontal.time-picker-panel-expressive) .time-picker-actions {
-  margin-top: 24px;
+  --_tp-actions-gap: 24px;
+}
+
+// On top (actionsPosition): first in the panel, the same gap now below them.
+:host(.time-picker-panel-actions-top) .time-picker-actions {
+  order: -1;
+  margin-bottom: var(--_tp-actions-gap);
 }
 
 .time-picker-actions-spacer {

@@ -96,6 +96,7 @@ Values are dates: only their time of day changes. With `matInput`, bind with `ng
 | `interval` | `number \| string` | 1 minute | Minute step: `15m`, `1h`, `30 min` or seconds |
 | `autoSwitchToMinutes` | `boolean` | `true` | Go to the minutes once an hour is picked |
 | `hideModeToggle` | `boolean` | `false` | Hide the switch to the keyboard input |
+| `actionsPosition` | `'bottom' \| 'top' \| 'near'` | `'bottom'` | Where the keyboard switch, Cancel and OK go; `near`: on the side of the field (top below it, bottom above it). A dialog keeps them at the bottom |
 | `headline` | `string` | — | Replaces *Select time* / *Enter time* |
 | `aria-label`, `aria-labelledby`, `panelClass` | | | As on `mat-timepicker` |
 
